@@ -57,6 +57,18 @@ export const jobPartValidator = vine.create({
     .optional(),
   serialNumber: text().optional(),
   quantity: vine.number().withoutDecimals().min(1).max(100_000).optional(),
+  /**
+   * Whose checked-out stock the part comes from. Defaults to the signed-in
+   * user. If they have not checked enough out, the rest is checked out to
+   * them from the shelf.
+   */
+  personName: text().minLength(1).optional(),
+  /** Warranty in months once fitted. Defaults to the product's warranty. */
+  warrantyMonths: vine.number().withoutDecimals().min(0).max(600).nullable().optional(),
+})
+
+export const jobPartUpdateValidator = vine.create({
+  warrantyMonths: vine.number().withoutDecimals().min(0).max(600).nullable(),
 })
 
 export const jobSheetValidator = vine.create({

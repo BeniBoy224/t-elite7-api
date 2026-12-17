@@ -14,14 +14,43 @@ import {
   updateJobValidator,
   jobListValidator,
   jobPartValidator,
+  jobPartUpdateValidator,
   jobSheetValidator,
 } from '#validators/job'
-import { changeQuantity, resolveItem, setUnitStatus } from '#services/stock_service'
+import {
+  changeQuantity,
+  resolveItem,
+  setUnitStatus,
+  outstandingFor,
+  allocatedFor,
+} from '#services/stock_service'
+import { today } from '#services/maintenance_service'
 import { storeSignature, readProductImage, deleteProductImage } from '#services/image_service'
 import { audit } from '#services/audit_service'
 
 const nameOf = (user: { fullName: string | null; email: string }) =>
   user.fullName?.trim() || user.email
+
+/** A part as the apps see it, with whether it has been used and its warranty. */
+export function presentPart(p: JobPart) {
+  return {
+    id: p.id,
+    productId: p.productId,
+    unitId: p.unitId,
+    productName: p.productName,
+    barcode: p.barcode,
+    serialNumber: p.serialNumber,
+    quantity: p.quantity,
+    personName: p.personName,
+    used: !!p.usedAt,
+    usedAt: p.usedAt,
+    warrantyMonths: p.warrantyMonths,
+    warrantyExpires: p.warrantyExpires?.toISODate() ?? null,
+    underWarranty: p.warrantyExpires ? p.warrantyExpires >= today() : null,
+    addedByName: p.adder ? nameOf(p.adder) : null,
+    createdAt: p.createdAt,
+  }
+}
 
 /** The job as the apps see it: people as {id, name}, never emails. */
 function present(job: Job, full = false) {
@@ -51,17 +80,7 @@ function present(job: Job, full = false) {
   if (!full) return base
   return {
     ...base,
-    parts: (job.parts ?? []).map((p) => ({
-      id: p.id,
-      productId: p.productId,
-      unitId: p.unitId,
-      productName: p.productName,
-      barcode: p.barcode,
-      serialNumber: p.serialNumber,
-      quantity: p.quantity,
-      addedByName: p.adder ? nameOf(p.adder) : null,
-      createdAt: p.createdAt,
-    })),
+    parts: (job.parts ?? []).map(presentPart),
     sheet: {
       fields: SHEET_FIELDS,
       answers: job.sheetAnswers ?? {},
@@ -83,6 +102,11 @@ async function loadJob(id: number | string) {
     .preload('completer')
     .preload('creator')
     .firstOrFail()
+}
+
+/** Warranty end date: fitted date plus the warranty months. */
+function warrantyEnd(fitted: DateTime, months: number) {
+  return fitted.setZone('utc').startOf('day').plus({ months })
 }
 
 function ensureOpen(job: Job) {
@@ -270,14 +294,17 @@ export default class JobsController {
     return { data: present(await loadJob(job.id), true) }
   }
 
-  /** Admin only. Parts must be removed first so their stock goes back. */
+  /** Admin only. Parts must be taken off first. */
   async destroy(ctx: HttpContext) {
     const job = await Job.query().where('id', ctx.params.id).withCount('parts').firstOrFail()
     ensureOpen(job)
     if (Number(job.$extras.parts_count) > 0) {
-      throw new Exception('Remove the parts from this job first (their stock goes back)', {
-        status: 422,
-      })
+      throw new Exception(
+        'Take the parts off this job first (they stay checked out to the person)',
+        {
+          status: 422,
+        }
+      )
     }
     await job.delete()
     await deleteProductImage(job.signaturePath)
@@ -286,8 +313,10 @@ export default class JobsController {
   }
 
   /**
-   * Adds a part used on the job (by barcode, serial number or product id) and
-   * takes it out of stock. A serial-numbered unit moves to the job's customer.
+   * Puts a part on the job (by barcode, serial number or product id). It is
+   * not taken out of stock yet: it comes from the person's checked-out
+   * items (anything they have not checked out is checked out to them from
+   * the shelf now) and only counts as used when the job is completed.
    */
   async addPart(ctx: HttpContext) {
     const job = await Job.findOrFail(ctx.params.id)
@@ -295,34 +324,47 @@ export default class JobsController {
     const payload = await ctx.request.validateUsing(jobPartValidator)
     const { productId, unit } = await resolveItem(payload)
     const me = ctx.auth.getUserOrFail()
+    const personName = payload.personName ?? nameOf(me)
     const reference = `JOB-${String(job.id).padStart(4, '0')}`
-    const actor = { userId: me.id, personName: nameOf(me), notes: `${reference}: ${job.title}` }
+    const actor = { userId: me.id, personName, notes: `${reference}: ${job.title}` }
 
     const part = await db.transaction(async (trx) => {
       const product = await Product.findOrFail(productId, { client: trx })
+      let fromPerson = personName
       if (unit) {
         const locked = await Unit.query({ client: trx })
           .where('id', unit.id)
           .forUpdate()
           .firstOrFail()
-        if (locked.status !== 'in_stock') {
+        const onJob = await JobPart.query({ client: trx })
+          .where('unit_id', locked.id)
+          .whereNull('used_at')
+          .first()
+        if (onJob) {
+          throw new Exception(`Unit ${locked.serialNumber} is already on an open job`, {
+            status: 422,
+          })
+        }
+        if (locked.status === 'in_stock') {
+          locked.heldBy = personName
+          await setUnitStatus(trx, locked, 'checked_out', actor, 'checked_out')
+        } else if (locked.status === 'checked_out') {
+          fromPerson = locked.heldBy ?? personName
+        } else {
           throw new Exception(
-            `Unit ${locked.serialNumber} is not in stock (status: ${locked.status})`,
+            `Unit ${locked.serialNumber} is not in stock or checked out (status: ${locked.status})`,
             { status: 422 }
           )
         }
-        locked.customerId = job.customerId
-        locked.machineId = job.machineId
-        locked.heldBy = null
-        await setUnitStatus(
-          trx,
-          locked,
-          job.customerId ? 'at_customer' : 'checked_out',
-          actor,
-          'used_on_job'
-        )
       } else {
-        await changeQuantity(trx, productId, -(payload.quantity ?? 1), 'job', actor)
+        const qty = payload.quantity ?? 1
+        const free =
+          (await outstandingFor(trx, productId, personName)) -
+          (await allocatedFor(trx, productId, personName))
+        const shortfall = qty - Math.max(0, free)
+        if (shortfall > 0) {
+          await changeQuantity(trx, productId, -shortfall, 'check_out', actor, null, shortfall)
+        }
       }
 
       if (job.status === 'open') {
@@ -339,6 +381,9 @@ export default class JobsController {
           barcode: product.barcode,
           serialNumber: unit?.serialNumber ?? null,
           quantity: unit ? 1 : (payload.quantity ?? 1),
+          personName: fromPerson,
+          warrantyMonths:
+            payload.warrantyMonths !== undefined ? payload.warrantyMonths : product.warrantyMonths,
           addedBy: me.id,
         },
         { client: trx }
@@ -349,12 +394,15 @@ export default class JobsController {
       ctx,
       'job.part_added',
       { type: 'job', id: job.id },
-      { productId, quantity: part.quantity, serial: part.serialNumber }
+      { productId, quantity: part.quantity, serial: part.serialNumber, person: part.personName }
     )
     return ctx.response.created({ data: present(await loadJob(job.id), true) })
   }
 
-  /** Takes a part off the job and puts its stock back. */
+  /**
+   * Takes a part off an open job. Nothing was used, so it stays checked out
+   * to the person it came from; they check it back in when it is returned.
+   */
   async removePart(ctx: HttpContext) {
     const job = await Job.findOrFail(ctx.params.id)
     ensureOpen(job)
@@ -366,18 +414,18 @@ export default class JobsController {
     const reference = `JOB-${String(job.id).padStart(4, '0')}`
     const actor = {
       userId: me.id,
-      personName: nameOf(me),
+      personName: part.personName ?? nameOf(me),
       notes: `Taken off ${reference}: ${job.title}`,
     }
 
     await db.transaction(async (trx) => {
       if (part.unitId) {
         const unit = await Unit.query({ client: trx }).where('id', part.unitId).forUpdate().first()
-        if (unit && unit.status !== 'in_stock') {
-          await setUnitStatus(trx, unit, 'in_stock', actor, 'returned_from_job')
+        // Parts added before usage tracking were fitted straight away.
+        if (unit && unit.status === 'at_customer') {
+          unit.heldBy = part.personName
+          await setUnitStatus(trx, unit, 'checked_out', actor, 'returned_from_job')
         }
-      } else if (part.productId) {
-        await changeQuantity(trx, part.productId, part.quantity, 'job_return', actor)
       }
       await part.useTransaction(trx).delete()
     })
@@ -387,6 +435,27 @@ export default class JobsController {
       'job.part_removed',
       { type: 'job', id: job.id },
       { productId: part.productId, quantity: part.quantity, serial: part.serialNumber }
+    )
+    return { data: present(await loadJob(job.id), true) }
+  }
+
+  /** Changes a part's warranty (allowed on completed jobs too). */
+  async updatePart(ctx: HttpContext) {
+    const job = await Job.findOrFail(ctx.params.id)
+    const part = await JobPart.query()
+      .where('job_id', job.id)
+      .where('id', ctx.params.partId)
+      .firstOrFail()
+    const { warrantyMonths } = await ctx.request.validateUsing(jobPartUpdateValidator)
+    part.warrantyMonths = warrantyMonths
+    part.warrantyExpires =
+      part.usedAt && warrantyMonths ? warrantyEnd(part.usedAt, warrantyMonths) : null
+    await part.save()
+    await audit(
+      ctx,
+      'job.part_warranty',
+      { type: 'job', id: job.id },
+      { partId: part.id, warrantyMonths }
     )
     return { data: present(await loadJob(job.id), true) }
   }
@@ -453,6 +522,9 @@ export default class JobsController {
 
   /**
    * Marks the job completed. The service sheet must be finished and signed.
+   * This is when the parts on the job count as used: they come off the
+   * person's checked-out stock (or the shelf, if they no longer have them),
+   * serial units are fitted to the machine, and each part's warranty starts.
    * After this the job, its parts and its sheet are locked as a record.
    */
   async complete(ctx: HttpContext) {
@@ -464,22 +536,95 @@ export default class JobsController {
         code: 'E_SHEET_INCOMPLETE',
       })
     }
-    job.status = 'completed'
-    job.completedAt = DateTime.utc()
-    job.completedBy = ctx.auth.getUserOrFail().id
-    await job.save()
+    const me = ctx.auth.getUserOrFail()
+    const reference = `JOB-${String(job.id).padStart(4, '0')}`
+    const now = DateTime.utc()
+
+    await db.transaction(async (trx) => {
+      const parts = await JobPart.query({ client: trx })
+        .where('job_id', job.id)
+        .whereNull('used_at')
+        .orderBy('id')
+      for (const part of parts) {
+        const person = part.personName ?? nameOf(me)
+        const actor = { userId: me.id, personName: person, notes: `${reference}: used on job` }
+        if (part.unitId) {
+          const unit = await Unit.query({ client: trx })
+            .where('id', part.unitId)
+            .forUpdate()
+            .first()
+          if (unit && unit.status !== 'at_customer') {
+            unit.customerId = job.customerId
+            unit.machineId = job.machineId
+            await setUnitStatus(trx, unit, 'at_customer', actor, 'used_on_job')
+          }
+        } else if (part.productId) {
+          const had = await outstandingFor(trx, part.productId, person)
+          const fromPerson = Math.min(part.quantity, had)
+          await changeQuantity(
+            trx,
+            part.productId,
+            -(part.quantity - fromPerson),
+            'job',
+            actor,
+            null,
+            -fromPerson
+          )
+        }
+        part.usedAt = now
+        part.warrantyExpires = part.warrantyMonths ? warrantyEnd(now, part.warrantyMonths) : null
+        await part.useTransaction(trx).save()
+      }
+
+      job.status = 'completed'
+      job.completedAt = now
+      job.completedBy = me.id
+      await job.useTransaction(trx).save()
+    })
     await audit(ctx, 'job.completed', { type: 'job', id: job.id })
     return { data: present(await loadJob(job.id), true) }
   }
 
-  /** Admin only: unlocks a completed job so it can be changed again. */
+  /**
+   * Admin only: unlocks a completed job so it can be changed again. Its
+   * parts go back to "not used yet", checked out to the person they came
+   * from, until the job is completed again.
+   */
   async reopen(ctx: HttpContext) {
     const job = await Job.findOrFail(ctx.params.id)
     if (!job.isCompleted) throw new Exception('This job is not completed', { status: 422 })
-    job.status = 'in_progress'
-    job.completedAt = null
-    job.completedBy = null
-    await job.save()
+    const me = ctx.auth.getUserOrFail()
+    const reference = `JOB-${String(job.id).padStart(4, '0')}`
+
+    await db.transaction(async (trx) => {
+      const parts = await JobPart.query({ client: trx })
+        .where('job_id', job.id)
+        .whereNotNull('used_at')
+      for (const part of parts) {
+        const person = part.personName ?? nameOf(me)
+        const actor = { userId: me.id, personName: person, notes: `${reference} reopened` }
+        if (part.unitId) {
+          const unit = await Unit.query({ client: trx })
+            .where('id', part.unitId)
+            .forUpdate()
+            .first()
+          if (unit && unit.status === 'at_customer') {
+            unit.heldBy = person
+            await setUnitStatus(trx, unit, 'checked_out', actor, 'job_reopened')
+          }
+        } else if (part.productId) {
+          await changeQuantity(trx, part.productId, 0, 'job_return', actor, null, part.quantity)
+        }
+        part.personName = person
+        part.usedAt = null
+        part.warrantyExpires = null
+        await part.useTransaction(trx).save()
+      }
+      job.status = 'in_progress'
+      job.completedAt = null
+      job.completedBy = null
+      await job.useTransaction(trx).save()
+    })
     await audit(ctx, 'job.reopened', { type: 'job', id: job.id })
     return { data: present(await loadJob(job.id), true) }
   }

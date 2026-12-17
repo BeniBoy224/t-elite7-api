@@ -7,7 +7,13 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import { Exception } from '@adonisjs/core/exceptions'
 import { checkInValidator, checkOutValidator, listValidator } from '#validators/stock'
-import { changeQuantity, setUnitStatus, lowStockReport, resolveItem } from '#services/stock_service'
+import {
+  changeQuantity,
+  setUnitStatus,
+  lowStockReport,
+  resolveItem,
+  outstandingFor,
+} from '#services/stock_service'
 import { audit } from '#services/audit_service'
 
 async function validateCustomerMachine(customerId?: number | null, machineId?: number | null) {
@@ -24,8 +30,10 @@ async function validateCustomerMachine(customerId?: number | null, machineId?: n
 
 export default class StockController {
   /**
-   * Checks stock out to a named person. Serial-numbered units are marked as
-   * checked out (or "at customer" when a customer is given).
+   * Checks stock out to a named person. It leaves the shelf but still counts
+   * as our stock (for low stock reminders) until it is used on a completed
+   * job or checked back in. Serial-numbered units are marked as checked out
+   * (or "at customer", which counts as used, when a customer is given).
    */
   async checkOut(ctx: HttpContext) {
     const payload = await ctx.request.validateUsing(checkOutValidator)
@@ -62,13 +70,8 @@ export default class StockController {
         return { product, unit: locked }
       }
 
-      const { product } = await changeQuantity(
-        trx,
-        productId,
-        -(payload.quantity ?? 1),
-        'check_out',
-        actor
-      )
+      const qty = payload.quantity ?? 1
+      const { product } = await changeQuantity(trx, productId, -qty, 'check_out', actor, null, qty)
       return { product, unit: null }
     })
 
@@ -85,7 +88,11 @@ export default class StockController {
     return { data: result }
   }
 
-  /** Checks stock back in from a named person. */
+  /**
+   * Checks stock back in from a named person (items they did not use). It
+   * comes off what that person has checked out; any extra is simply added
+   * to the shelf.
+   */
   async checkIn(ctx: HttpContext) {
     const payload = await ctx.request.validateUsing(checkInValidator)
     const { productId, unit } = await resolveItem(payload)
@@ -106,12 +113,16 @@ export default class StockController {
         return { product, unit: locked }
       }
 
+      const qty = payload.quantity ?? 1
+      const had = await outstandingFor(trx, productId, payload.personName)
       const { product } = await changeQuantity(
         trx,
         productId,
-        payload.quantity ?? 1,
+        qty,
         'check_in',
-        actor
+        actor,
+        null,
+        -Math.min(qty, had)
       )
       return { product, unit: null }
     })
@@ -153,21 +164,32 @@ export default class StockController {
   }
 
   /**
-   * Who currently has stock checked out, grouped by person name. Built from
-   * the movement history for non-serial items plus checked out units.
+   * Who currently has stock checked out (not used yet), grouped by person
+   * name. `onJobs` is how many of those are already put on open jobs.
    */
   async checkedOut() {
     const rows = await db
       .from('stock_movements as m')
       .join('products as p', 'p.id', 'm.product_id')
-      .whereIn('m.movement_type', ['check_out', 'check_in'])
       .whereNull('m.unit_id')
       .whereNotNull('m.person_name')
       .groupBy('m.person_name', 'p.id', 'p.name', 'p.barcode')
       .select('m.person_name', 'p.id as product_id', 'p.name', 'p.barcode')
-      .select(db.raw('-SUM(m.quantity_change)::int as outstanding'))
-      .havingRaw('-SUM(m.quantity_change) > 0')
+      .select(db.raw('SUM(m.out_change)::int as outstanding'))
+      .havingRaw('SUM(m.out_change) > 0')
       .orderBy('m.person_name')
+
+    const allocated = await db
+      .from('job_parts')
+      .whereNull('unit_id')
+      .whereNull('used_at')
+      .whereNotNull('person_name')
+      .groupBy('person_name', 'product_id')
+      .select('person_name', 'product_id')
+      .sum('quantity as qty')
+    const onJobs = new Map(
+      allocated.map((r) => [`${r.person_name}|${r.product_id}`, Number(r.qty)])
+    )
 
     const units = await Unit.query()
       .whereIn('status', ['checked_out', 'at_customer'])
@@ -183,6 +205,10 @@ export default class StockController {
           name: row.name,
           barcode: row.barcode,
           outstanding: Number(row.outstanding),
+          onJobs: Math.min(
+            Number(row.outstanding),
+            onJobs.get(`${row.person_name}|${row.product_id}`) ?? 0
+          ),
         })),
         units,
       },

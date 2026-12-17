@@ -81,18 +81,31 @@ test.group('Jobs', (group) => {
     assert.lengthOf(parts, 2)
     assert.equal(parts[1].serialNumber, 'SN-9')
 
+    // Nothing is used yet: Eve had none checked out, so the fuses and the PCB
+    // are checked out to her (off the shelf, but still counted as stock).
     const stock = await client.get('/api/v1/products?q=Fuse').bearerToken(token)
     assert.equal((stock.body() as any).data[0].quantity, 7)
+    assert.equal((stock.body() as any).data[0].checkedOutQuantity, 3)
+    assert.equal((stock.body() as any).data[0].totalQuantity, 10)
+    assert.equal(parts[0].personName, 'Eve Engineer')
+    assert.isFalse(parts[0].used)
     const unit = await client.get('/api/v1/units?q=SN-9').bearerToken(token)
-    assert.equal((unit.body() as any).data[0].status, 'at_customer')
+    assert.equal((unit.body() as any).data[0].status, 'checked_out')
 
-    // Taking the fuses off puts them back.
+    // Taking the fuses off leaves them with Eve; checking them in puts them back.
     const removed = await client
       .delete(`/api/v1/jobs/${job.id}/parts/${parts[0].id}`)
       .bearerToken(token)
     removed.assertStatus(200)
+    const still = await client.get('/api/v1/products?q=Fuse').bearerToken(token)
+    assert.equal((still.body() as any).data[0].checkedOutQuantity, 3)
+    await client
+      .post('/api/v1/stock/check-in')
+      .bearerToken(token)
+      .json({ barcode: 'FUSE-1', quantity: 3, personName: 'Eve Engineer' })
     const after = await client.get('/api/v1/products?q=Fuse').bearerToken(token)
     assert.equal((after.body() as any).data[0].quantity, 10)
+    assert.equal((after.body() as any).data[0].checkedOutQuantity, 0)
 
     // Cannot complete before the sheet is finished.
     const early = await client.post(`/api/v1/jobs/${job.id}/complete`).bearerToken(token)
@@ -129,6 +142,9 @@ test.group('Jobs', (group) => {
     done.assertStatus(200)
     assert.equal((done.body() as any).data.status, 'completed')
     assert.equal((done.body() as any).data.completedByName, 'Eve Engineer')
+    assert.isTrue((done.body() as any).data.parts[0].used)
+    const fitted = await client.get('/api/v1/units?q=SN-9').bearerToken(token)
+    assert.equal((fitted.body() as any).data[0].status, 'at_customer')
 
     // Locked.
     const locked = await client
@@ -145,5 +161,129 @@ test.group('Jobs', (group) => {
     notAllowed.assertStatus(403)
     const reopened = await client.post(`/api/v1/jobs/${job.id}/reopen`).bearerToken(admin)
     reopened.assertStatus(200)
+  })
+
+  test('checked-out stock only counts as used once its job is completed', async ({
+    client,
+    assert,
+  }) => {
+    await User.create({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
+    await User.create({
+      email: 'e@example.com',
+      password: 'CorrectHorse123',
+      role: 'staff',
+      fullName: 'Eve Engineer',
+    })
+    const customer = await Customer.create({ name: 'Acme Boards' })
+    const token = await login(client, 'e@example.com', 'CorrectHorse123')
+
+    const created = await client.post('/api/v1/products').bearerToken(token).json({
+      barcode: 'BELT-1',
+      name: 'Drive belt',
+      costPrice: 5,
+      customerPrice: 9,
+      quantity: 15,
+      reorderLevel: 10,
+      leadTimeDays: 7,
+      warrantyMonths: 24,
+    })
+    created.assertStatus(201)
+    assert.equal((created.body() as any).data.warrantyMonths, 24)
+
+    const machine = await client
+      .post('/api/v1/assets')
+      .bearerToken(token)
+      .json({ customerId: customer.id, name: 'Press 1' })
+    const machineId = (machine.body() as any).data.id
+
+    // Eve takes 5 out: 10 on the shelf, but 15 is still ours, so no reminder.
+    const out = await client
+      .post('/api/v1/stock/check-out')
+      .bearerToken(token)
+      .json({ barcode: 'BELT-1', quantity: 5, personName: 'Eve Engineer' })
+    out.assertStatus(200)
+    assert.equal((out.body() as any).data.product.quantity, 10)
+    assert.equal((out.body() as any).data.product.checkedOutQuantity, 5)
+    let reminders = await client.get('/api/v1/reminders/low-stock').bearerToken(token)
+    assert.lengthOf((reminders.body() as any).data, 0)
+
+    // She fits 3 on a job. They come from what she has, not the shelf.
+    const job = await client.post('/api/v1/jobs').bearerToken(token).json({
+      title: 'Belt change',
+      jobType: 'fix',
+      customerId: customer.id,
+      machineId,
+    })
+    const jobId = (job.body() as any).data.id
+    const added = await client
+      .post(`/api/v1/jobs/${jobId}/parts`)
+      .bearerToken(token)
+      .json({ barcode: 'BELT-1', quantity: 3 })
+    added.assertStatus(201)
+    assert.equal((added.body() as any).data.parts[0].warrantyMonths, 24)
+    let product = await client.get('/api/v1/products?q=BELT').bearerToken(token)
+    assert.equal((product.body() as any).data[0].quantity, 10)
+    assert.equal((product.body() as any).data[0].checkedOutQuantity, 5)
+
+    const who = await client.get('/api/v1/stock/checked-out').bearerToken(token)
+    assert.deepInclude((who.body() as any).data.items[0], {
+      personName: 'Eve Engineer',
+      outstanding: 5,
+      onJobs: 3,
+    })
+
+    await client
+      .put(`/api/v1/jobs/${jobId}/sheet`)
+      .bearerToken(token)
+      .json({
+        answers: {
+          work_carried_out: 'Fitted belts',
+          machine_condition: 'Good',
+          hours_on_site: '1',
+          tested_working: 'Yes',
+        },
+        signature: PNG,
+        signedByName: 'Carl Customer',
+        complete: true,
+      })
+    const done = await client.post(`/api/v1/jobs/${jobId}/complete`).bearerToken(token)
+    done.assertStatus(200)
+    const part = (done.body() as any).data.parts[0]
+    assert.isTrue(part.used)
+    assert.isTrue(part.underWarranty)
+    const expected = new Date()
+    expected.setUTCMonth(expected.getUTCMonth() + 24)
+    assert.equal(part.warrantyExpires, expected.toISOString().slice(0, 10))
+
+    // Now 3 are used: 10 on the shelf + 2 still with Eve = 12, still above 10.
+    product = await client.get('/api/v1/products?q=BELT').bearerToken(token)
+    assert.equal((product.body() as any).data[0].quantity, 10)
+    assert.equal((product.body() as any).data[0].checkedOutQuantity, 2)
+    reminders = await client.get('/api/v1/reminders/low-stock').bearerToken(token)
+    assert.lengthOf((reminders.body() as any).data, 0)
+
+    // She returns the 2 she did not use.
+    const back = await client
+      .post('/api/v1/stock/check-in')
+      .bearerToken(token)
+      .json({ barcode: 'BELT-1', quantity: 2, personName: 'Eve Engineer' })
+    assert.equal((back.body() as any).data.product.quantity, 12)
+    assert.equal((back.body() as any).data.product.checkedOutQuantity, 0)
+
+    // The machine's record shows the part with its warranty.
+    const asset = await client.get(`/api/v1/assets/${machineId}`).bearerToken(token)
+    const record = (asset.body() as any).data
+    assert.equal(record.partsUsed, 3)
+    assert.equal(record.partsUnderWarranty, 1)
+    assert.equal(record.fittedParts[0].productName, 'Drive belt')
+    assert.equal(record.fittedParts[0].warrantyExpires, part.warrantyExpires)
+
+    // The warranty can be changed afterwards.
+    const changed = await client
+      .put(`/api/v1/jobs/${jobId}/parts/${part.id}`)
+      .bearerToken(token)
+      .json({ warrantyMonths: null })
+    changed.assertStatus(200)
+    assert.isNull((changed.body() as any).data.parts[0].warrantyExpires)
   })
 })

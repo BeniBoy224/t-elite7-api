@@ -147,6 +147,10 @@ router
               .delete('parts/:partId', [controllers.Jobs, 'removePart'])
               .where('partId', router.matchers.number())
               .as('parts.destroy')
+            router
+              .put('parts/:partId', [controllers.Jobs, 'updatePart'])
+              .where('partId', router.matchers.number())
+              .as('parts.update')
             router.put('sheet', [controllers.Jobs, 'saveSheet']).as('sheet')
             router.get('signature', [controllers.Jobs, 'signature']).as('signature')
             router.post('complete', [controllers.Jobs, 'complete']).as('complete')

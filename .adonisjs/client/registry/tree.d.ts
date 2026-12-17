@@ -82,6 +82,7 @@ export interface ApiDefinition {
     parts: {
       store: typeof routes['jobs.parts.store']
       destroy: typeof routes['jobs.parts.destroy']
+      update: typeof routes['jobs.parts.update']
     }
     sheet: typeof routes['jobs.sheet']
     signature: typeof routes['jobs.signature']

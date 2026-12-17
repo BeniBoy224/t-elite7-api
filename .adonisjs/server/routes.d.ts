@@ -61,6 +61,7 @@ export type ScannedRoutes = {
     'jobs.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.parts.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.parts.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'partId': ParamValue} }
+    'jobs.parts.update': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'partId': ParamValue} }
     'jobs.sheet': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.signature': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -205,6 +206,7 @@ export type ScannedRoutes = {
     'customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.machines.update': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'machineId': ParamValue} }
     'jobs.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'jobs.parts.update': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'partId': ParamValue} }
     'jobs.sheet': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'assets.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'maintenance.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
