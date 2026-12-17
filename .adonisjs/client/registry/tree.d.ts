@@ -88,6 +88,26 @@ export interface ApiDefinition {
     complete: typeof routes['jobs.complete']
     reopen: typeof routes['jobs.reopen']
   }
+  assets: {
+    index: typeof routes['assets.index']
+    store: typeof routes['assets.store']
+    show: typeof routes['assets.show']
+    update: typeof routes['assets.update']
+    destroy: typeof routes['assets.destroy']
+  }
+  maintenance: {
+    index: typeof routes['maintenance.index']
+    store: typeof routes['maintenance.store']
+    upcoming: typeof routes['maintenance.upcoming']
+    run: typeof routes['maintenance.run']
+    show: typeof routes['maintenance.show']
+    update: typeof routes['maintenance.update']
+    destroy: typeof routes['maintenance.destroy']
+    generate: typeof routes['maintenance.generate']
+  }
+  reports: {
+    overview: typeof routes['reports.overview']
+  }
   exports: {
     stock: typeof routes['exports.stock']
     lowStock: typeof routes['exports.low_stock']
@@ -95,5 +115,8 @@ export interface ApiDefinition {
     units: typeof routes['exports.units']
     unitHistory: typeof routes['exports.unit_history']
     customers: typeof routes['exports.customers']
+    assets: typeof routes['exports.assets']
+    maintenance: typeof routes['exports.maintenance']
+    jobs: typeof routes['exports.jobs']
   }
 }

@@ -5,6 +5,7 @@ import Customer from '#models/customer'
 import Machine from '#models/machine'
 import User from '#models/user'
 import JobPart from '#models/job_part'
+import MaintenancePlan from '#models/maintenance_plan'
 
 export const JOB_TYPES = ['service', 'fix', 'new_install'] as const
 export type JobType = (typeof JOB_TYPES)[number]
@@ -59,6 +60,9 @@ export default class Job extends JobSchema {
 
   @manyToMany(() => User, { pivotTable: 'job_users' })
   declare people: ManyToMany<typeof User>
+
+  @belongsTo(() => MaintenancePlan, { foreignKey: 'planId' })
+  declare plan: BelongsTo<typeof MaintenancePlan>
 
   @hasMany(() => JobPart)
   declare parts: HasMany<typeof JobPart>

@@ -36,6 +36,7 @@ function present(job: Job, full = false) {
     customerName: job.customer?.name ?? job.customerName,
     machineId: job.machineId,
     machineName: job.machine?.name ?? null,
+    planId: job.planId,
     description: job.description,
     scheduledFor: job.scheduledFor?.toISODate() ?? null,
     people,
@@ -160,6 +161,8 @@ export default class JobsController {
       status,
       jobType,
       customerId,
+      machineId,
+      planId,
       userId,
     } = await request.validateUsing(jobListValidator, { data: request.qs() })
 
@@ -177,6 +180,8 @@ export default class JobsController {
     else if (status) query.where('status', status)
     if (jobType) query.where('job_type', jobType)
     if (customerId) query.where('customer_id', customerId)
+    if (machineId) query.where('machine_id', machineId)
+    if (planId) query.where('plan_id', planId)
     if (userId) query.whereHas('people', (p) => p.where('users.id', userId))
     if (q) {
       const asNumber = Number(q.replace(/^job-?/i, ''))

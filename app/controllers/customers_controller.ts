@@ -3,6 +3,7 @@ import Machine from '#models/machine'
 import type { HttpContext } from '@adonisjs/core/http'
 import { customerValidator, machineValidator, listValidator } from '#validators/stock'
 import { audit } from '#services/audit_service'
+import { checkAssetTag } from '#services/asset_service'
 
 export default class CustomersController {
   async index({ request }: HttpContext) {
@@ -59,7 +60,8 @@ export default class CustomersController {
   async storeMachine(ctx: HttpContext) {
     const customer = await Customer.findOrFail(ctx.params.id)
     const payload = await ctx.request.validateUsing(machineValidator)
-    const machine = await Machine.create({ ...payload, customerId: customer.id })
+    await checkAssetTag(payload.assetTag)
+    const machine = await Machine.create({ status: 'active', ...payload, customerId: customer.id })
     await audit(ctx, 'machine.created', { type: 'machine', id: machine.id })
     return ctx.response.created({ data: machine })
   }
@@ -70,6 +72,7 @@ export default class CustomersController {
       .where('customer_id', ctx.params.id)
       .firstOrFail()
     const payload = await ctx.request.validateUsing(machineValidator)
+    await checkAssetTag(payload.assetTag, machine.id)
     machine.merge(payload)
     await machine.save()
     await audit(ctx, 'machine.updated', { type: 'machine', id: machine.id })

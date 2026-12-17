@@ -156,6 +156,40 @@ router
           .where('id', router.matchers.number())
           .as('jobs')
 
+        // Assets (customer machines) and their service history
+        router.get('assets', [controllers.Assets, 'index']).as('assets.index')
+        router.post('assets', [controllers.Assets, 'store']).as('assets.store')
+        router
+          .group(() => {
+            router.get('', [controllers.Assets, 'show']).as('show')
+            router.put('', [controllers.Assets, 'update']).as('update')
+            router.delete('', [controllers.Assets, 'destroy']).use(admin()).as('destroy')
+          })
+          .prefix('assets/:id')
+          .where('id', router.matchers.number())
+          .as('assets')
+
+        // Planned preventive maintenance
+        router.get('maintenance', [controllers.Maintenance, 'index']).as('maintenance.index')
+        router.post('maintenance', [controllers.Maintenance, 'store']).as('maintenance.store')
+        router
+          .get('maintenance/upcoming', [controllers.Maintenance, 'upcoming'])
+          .as('maintenance.upcoming')
+        router.post('maintenance/run', [controllers.Maintenance, 'run']).as('maintenance.run')
+        router
+          .group(() => {
+            router.get('', [controllers.Maintenance, 'show']).as('show')
+            router.put('', [controllers.Maintenance, 'update']).as('update')
+            router.delete('', [controllers.Maintenance, 'destroy']).use(admin()).as('destroy')
+            router.post('generate', [controllers.Maintenance, 'generate']).as('generate')
+          })
+          .prefix('maintenance/:id')
+          .where('id', router.matchers.number())
+          .as('maintenance')
+
+        // Reporting dashboard
+        router.get('reports/overview', [controllers.Reports, 'overview']).as('reports.overview')
+
         // CSV exports
         router
           .group(() => {
@@ -167,6 +201,9 @@ router
               .get('units/:serial/history.csv', [controllers.Exports, 'unitHistory'])
               .as('unit_history')
             router.get('customers.csv', [controllers.Exports, 'customers']).as('customers')
+            router.get('assets.csv', [controllers.Exports, 'assets']).as('assets')
+            router.get('maintenance.csv', [controllers.Exports, 'maintenance']).as('maintenance')
+            router.get('jobs.csv', [controllers.Exports, 'jobs']).as('jobs')
           })
           .prefix('exports')
           .as('exports')

@@ -65,12 +65,29 @@ export type ScannedRoutes = {
     'jobs.signature': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.reopen': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'assets.index': { paramsTuple?: []; params?: {} }
+    'assets.store': { paramsTuple?: []; params?: {} }
+    'assets.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'assets.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'assets.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'maintenance.index': { paramsTuple?: []; params?: {} }
+    'maintenance.store': { paramsTuple?: []; params?: {} }
+    'maintenance.upcoming': { paramsTuple?: []; params?: {} }
+    'maintenance.run': { paramsTuple?: []; params?: {} }
+    'maintenance.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'maintenance.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'maintenance.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'maintenance.generate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'reports.overview': { paramsTuple?: []; params?: {} }
     'exports.stock': { paramsTuple?: []; params?: {} }
     'exports.low_stock': { paramsTuple?: []; params?: {} }
     'exports.movements': { paramsTuple?: []; params?: {} }
     'exports.units': { paramsTuple?: []; params?: {} }
     'exports.unit_history': { paramsTuple: [ParamValue]; params: {'serial': ParamValue} }
     'exports.customers': { paramsTuple?: []; params?: {} }
+    'exports.assets': { paramsTuple?: []; params?: {} }
+    'exports.maintenance': { paramsTuple?: []; params?: {} }
+    'exports.jobs': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'auth.login': { paramsTuple?: []; params?: {} }
@@ -94,6 +111,10 @@ export type ScannedRoutes = {
     'jobs.parts.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.reopen': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'assets.store': { paramsTuple?: []; params?: {} }
+    'maintenance.store': { paramsTuple?: []; params?: {} }
+    'maintenance.run': { paramsTuple?: []; params?: {} }
+    'maintenance.generate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
     'health': { paramsTuple?: []; params?: {} }
@@ -120,12 +141,21 @@ export type ScannedRoutes = {
     'jobs.index': { paramsTuple?: []; params?: {} }
     'jobs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.signature': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'assets.index': { paramsTuple?: []; params?: {} }
+    'assets.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'maintenance.index': { paramsTuple?: []; params?: {} }
+    'maintenance.upcoming': { paramsTuple?: []; params?: {} }
+    'maintenance.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'reports.overview': { paramsTuple?: []; params?: {} }
     'exports.stock': { paramsTuple?: []; params?: {} }
     'exports.low_stock': { paramsTuple?: []; params?: {} }
     'exports.movements': { paramsTuple?: []; params?: {} }
     'exports.units': { paramsTuple?: []; params?: {} }
     'exports.unit_history': { paramsTuple: [ParamValue]; params: {'serial': ParamValue} }
     'exports.customers': { paramsTuple?: []; params?: {} }
+    'exports.assets': { paramsTuple?: []; params?: {} }
+    'exports.maintenance': { paramsTuple?: []; params?: {} }
+    'exports.jobs': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'health': { paramsTuple?: []; params?: {} }
@@ -152,12 +182,21 @@ export type ScannedRoutes = {
     'jobs.index': { paramsTuple?: []; params?: {} }
     'jobs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.signature': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'assets.index': { paramsTuple?: []; params?: {} }
+    'assets.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'maintenance.index': { paramsTuple?: []; params?: {} }
+    'maintenance.upcoming': { paramsTuple?: []; params?: {} }
+    'maintenance.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'reports.overview': { paramsTuple?: []; params?: {} }
     'exports.stock': { paramsTuple?: []; params?: {} }
     'exports.low_stock': { paramsTuple?: []; params?: {} }
     'exports.movements': { paramsTuple?: []; params?: {} }
     'exports.units': { paramsTuple?: []; params?: {} }
     'exports.unit_history': { paramsTuple: [ParamValue]; params: {'serial': ParamValue} }
     'exports.customers': { paramsTuple?: []; params?: {} }
+    'exports.assets': { paramsTuple?: []; params?: {} }
+    'exports.maintenance': { paramsTuple?: []; params?: {} }
+    'exports.jobs': { paramsTuple?: []; params?: {} }
   }
   PUT: {
     'auth.password': { paramsTuple?: []; params?: {} }
@@ -167,6 +206,8 @@ export type ScannedRoutes = {
     'customers.machines.update': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'machineId': ParamValue} }
     'jobs.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.sheet': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'assets.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'maintenance.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
     'users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -178,6 +219,8 @@ export type ScannedRoutes = {
     'customers.machines.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'machineId': ParamValue} }
     'jobs.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.parts.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'partId': ParamValue} }
+    'assets.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'maintenance.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

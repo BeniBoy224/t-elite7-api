@@ -113,7 +113,7 @@ export class JobUserSchema extends BaseModel {
 }
 
 export class JobSchema extends BaseModel {
-  static $columns = ['completedAt', 'completedBy', 'createdAt', 'createdBy', 'customerId', 'customerName', 'description', 'id', 'jobType', 'machineId', 'scheduledFor', 'sheetAnswers', 'sheetCompletedAt', 'signaturePath', 'signedAt', 'signedByName', 'status', 'title', 'updatedAt'] as const
+  static $columns = ['completedAt', 'completedBy', 'createdAt', 'createdBy', 'customerId', 'customerName', 'description', 'id', 'jobType', 'machineId', 'planId', 'scheduledFor', 'sheetAnswers', 'sheetCompletedAt', 'signaturePath', 'signedAt', 'signedByName', 'status', 'title', 'updatedAt'] as const
   $columns = JobSchema.$columns
   @column.dateTime()
   declare completedAt: DateTime | null
@@ -135,6 +135,8 @@ export class JobSchema extends BaseModel {
   declare jobType: string
   @column()
   declare machineId: number | null
+  @column()
+  declare planId: number | null
   @column.date()
   declare scheduledFor: DateTime | null
   @column()
@@ -156,16 +158,22 @@ export class JobSchema extends BaseModel {
 }
 
 export class MachineSchema extends BaseModel {
-  static $columns = ['createdAt', 'customerId', 'id', 'location', 'model', 'name', 'notes', 'serialNumber', 'updatedAt'] as const
+  static $columns = ['assetTag', 'createdAt', 'customerId', 'id', 'installDate', 'location', 'manufacturer', 'model', 'name', 'notes', 'serialNumber', 'status', 'updatedAt', 'warrantyExpires'] as const
   $columns = MachineSchema.$columns
+  @column()
+  declare assetTag: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
   declare customerId: number
   @column({ isPrimary: true })
   declare id: number
+  @column.date()
+  declare installDate: DateTime | null
   @column()
   declare location: string | null
+  @column()
+  declare manufacturer: string | null
   @column()
   declare model: string | null
   @column()
@@ -174,6 +182,45 @@ export class MachineSchema extends BaseModel {
   declare notes: string | null
   @column()
   declare serialNumber: string | null
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column.date()
+  declare warrantyExpires: DateTime | null
+}
+
+export class MaintenancePlanSchema extends BaseModel {
+  static $columns = ['createdAt', 'createdBy', 'defaultUserIds', 'description', 'id', 'intervalUnit', 'intervalValue', 'isActive', 'jobType', 'lastGeneratedAt', 'leadDays', 'machineId', 'nextDue', 'title', 'updatedAt'] as const
+  $columns = MaintenancePlanSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdBy: number | null
+  @column()
+  declare defaultUserIds: string | null
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare intervalUnit: string
+  @column()
+  declare intervalValue: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare jobType: string
+  @column.dateTime()
+  declare lastGeneratedAt: DateTime | null
+  @column()
+  declare leadDays: number
+  @column()
+  declare machineId: number
+  @column.date()
+  declare nextDue: DateTime
+  @column()
+  declare title: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

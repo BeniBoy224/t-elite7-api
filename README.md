@@ -104,6 +104,16 @@ All routes are under `/api/v1` and return JSON. Send `Authorization: Bearer <tok
 | GET | `jobs/:id/signature` | The signature PNG |
 | POST | `jobs/:id/complete` | Needs a finished, signed sheet. Locks the job |
 | POST | `jobs/:id/reopen` | Admin only |
-| GET | `exports/stock.csv`, `exports/low-stock.csv`, `exports/movements.csv?from=&to=`, `exports/units.csv`, `exports/units/:serial/history.csv`, `exports/customers.csv` | |
+| GET/POST | `assets` | Asset register (all customer machines) `?q=&customerId=&status=active\|out_of_service\|retired` / `{ customerId, name, manufacturer?, model?, serialNumber?, assetTag?, location?, installDate?, warrantyExpires?, status?, notes? }` |
+| GET/PUT/DELETE | `assets/:id` | GET has the full service history (jobs, people, parts, signed sheets), fitted items and plans. Delete is admin only |
+| GET/POST | `maintenance` | Planned maintenance plans `?show=active\|paused\|all&q=&customerId=&machineId=` / `{ machineId, title, jobType?, intervalValue, intervalUnit: day\|week\|month\|year, nextDue, leadDays?, userIds[], description?, isActive? }` |
+| GET/PUT/DELETE | `maintenance/:id` | Delete is admin only (jobs it made are kept) |
+| POST | `maintenance/:id/generate` | Make the next visit's job now |
+| POST | `maintenance/run` | Make every job that is due soon now (the API also does this every hour) |
+| GET | `maintenance/upcoming?days=90` | Visits coming up, for a forecast |
+| GET | `reports/overview?from=&to=` | Everything the Reports screens show |
+| GET | `exports/stock.csv`, `exports/low-stock.csv`, `exports/movements.csv?from=&to=`, `exports/units.csv`, `exports/units/:serial/history.csv`, `exports/customers.csv`, `exports/assets.csv`, `exports/maintenance.csv`, `exports/jobs.csv?from=&to=` | |
+
+**Planned maintenance:** while the API is running it checks the plans 15 seconds after it starts and then every hour. For each active plan on an in-service machine, when the next visit is within the plan's lead time (default 14 days) and the plan has no open job, it makes the job (title, type, people and description from the plan, dated for the visit) and moves the plan on by its interval. Visits missed while nothing ran are skipped rather than piled up. `node ace maintenance:run` does the same check by hand.
 
 Prices are sent and received as decimals (e.g. `12.50`) and stored as whole pence.

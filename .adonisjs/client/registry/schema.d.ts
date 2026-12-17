@@ -801,6 +801,188 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['reopen']>>>
     }
   }
+  'assets.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/assets'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/asset').assetListValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'assets.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/assets'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/asset').createAssetValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/asset').createAssetValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'assets.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/assets/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['show']>>>
+    }
+  }
+  'assets.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/assets/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/asset').updateAssetValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/asset').updateAssetValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'assets.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/assets/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['destroy']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['destroy']>>>
+    }
+  }
+  'maintenance.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/maintenance'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/asset').planListValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'maintenance.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/maintenance'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/asset').createPlanValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/asset').createPlanValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'maintenance.upcoming': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/maintenance/upcoming'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/asset').upcomingValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['upcoming']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['upcoming']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['upcoming']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'maintenance.run': {
+    methods: ["POST"]
+    pattern: '/api/v1/maintenance/run'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['run']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['run']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['run']>>>
+    }
+  }
+  'maintenance.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/maintenance/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['show']>>>
+    }
+  }
+  'maintenance.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/maintenance/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/asset').updatePlanValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/asset').updatePlanValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'maintenance.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/maintenance/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['destroy']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['destroy']>>>
+    }
+  }
+  'maintenance.generate': {
+    methods: ["POST"]
+    pattern: '/api/v1/maintenance/:id/generate'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['generate']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['generate']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/maintenance_controller').default['generate']>>>
+    }
+  }
+  'reports.overview': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/reports/overview'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/asset').reportRangeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['overview']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['overview']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['overview']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'exports.stock': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/exports/stock.csv'
@@ -877,6 +1059,45 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['customers']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['customers']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['customers']>>>
+    }
+  }
+  'exports.assets': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/exports/assets.csv'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['assets']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['assets']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['assets']>>>
+    }
+  }
+  'exports.maintenance': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/exports/maintenance.csv'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['maintenance']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['maintenance']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['maintenance']>>>
+    }
+  }
+  'exports.jobs': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/exports/jobs.csv'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['jobs']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['jobs']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['jobs']>>>
     }
   }
 }

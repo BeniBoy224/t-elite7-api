@@ -4,6 +4,10 @@ import Unit from '#models/unit'
 import UnitEvent from '#models/unit_event'
 import StockMovement from '#models/stock_movement'
 import Customer from '#models/customer'
+import Machine from '#models/machine'
+import Job from '#models/job'
+import MaintenancePlan from '#models/maintenance_plan'
+import { loadPlanExtras, presentPlan } from '#controllers/maintenance_controller'
 import vine from '@vinejs/vine'
 import { toCsv, sendCsv, money } from '#services/csv_service'
 import { lowStockReport } from '#services/stock_service'
@@ -152,5 +156,80 @@ export default class ExportsController {
     ])
     await audit(ctx, 'export.customers')
     return sendCsv(ctx.response, 'customers', csv)
+  }
+
+  async assets(ctx: HttpContext) {
+    const machines = await Machine.query()
+      .preload('customer', (c) => c.select('id', 'name'))
+      .orderBy('name')
+      .limit(MAX_ROWS)
+    const csv = toCsv(machines, [
+      { header: 'Customer', value: (m) => m.customer?.name },
+      { header: 'Machine', value: (m) => m.name },
+      { header: 'Manufacturer', value: (m) => m.manufacturer },
+      { header: 'Model', value: (m) => m.model },
+      { header: 'Serial', value: (m) => m.serialNumber },
+      { header: 'Asset tag', value: (m) => m.assetTag },
+      { header: 'Location', value: (m) => m.location },
+      { header: 'Status', value: (m) => m.status },
+      { header: 'Installed', value: (m) => m.installDate?.toISODate() },
+      { header: 'Warranty ends', value: (m) => m.warrantyExpires?.toISODate() },
+      { header: 'Notes', value: (m) => m.notes },
+    ])
+    await audit(ctx, 'export.assets')
+    return sendCsv(ctx.response, 'assets', csv)
+  }
+
+  async maintenance(ctx: HttpContext) {
+    const plans = await MaintenancePlan.query().orderBy('next_due').limit(MAX_ROWS)
+    const extras = await loadPlanExtras(plans)
+    const rows = plans.map((p) => presentPlan(p, extras))
+    const csv = toCsv(rows, [
+      { header: 'Plan', value: (p) => p.title },
+      { header: 'Customer', value: (p) => p.customerName },
+      { header: 'Machine', value: (p) => p.machineName },
+      { header: 'Every', value: (p) => `${p.intervalValue} ${p.intervalUnit}(s)` },
+      { header: 'Next visit', value: (p) => p.nextVisit },
+      { header: 'State', value: (p) => p.state },
+      { header: 'Open job', value: (p) => p.openJob?.reference },
+      { header: 'Last completed', value: (p) => p.lastCompleted?.completedAt },
+      { header: 'People', value: (p) => p.people.map((x) => x.name).join('; ') },
+      { header: 'Job made days before', value: (p) => p.leadDays },
+    ])
+    await audit(ctx, 'export.maintenance')
+    return sendCsv(ctx.response, 'maintenance', csv)
+  }
+
+  async jobs(ctx: HttpContext) {
+    const { from, to } = await ctx.request.validateUsing(rangeValidator, { data: ctx.request.qs() })
+    const query = Job.query()
+      .preload('people')
+      .preload('machine', (m) => m.select('id', 'name'))
+      .withCount('parts')
+      .orderBy('id', 'desc')
+      .limit(MAX_ROWS)
+    if (from) query.where('created_at', '>=', from.startOf('day').toSQL()!)
+    if (to) query.where('created_at', '<', to.plus({ days: 1 }).startOf('day').toSQL()!)
+    const jobs = await query
+    const csv = toCsv(jobs, [
+      { header: 'Job', value: (j) => `JOB-${String(j.id).padStart(4, '0')}` },
+      { header: 'Title', value: (j) => j.title },
+      { header: 'Type', value: (j) => j.jobType },
+      { header: 'Status', value: (j) => j.status },
+      { header: 'Customer', value: (j) => j.customerName },
+      { header: 'Machine', value: (j) => j.machine?.name },
+      { header: 'Planned maintenance', value: (j) => (j.planId ? 'Yes' : 'No') },
+      { header: 'Date', value: (j) => j.scheduledFor?.toISODate() },
+      {
+        header: 'People',
+        value: (j) => j.people.map((u) => u.fullName?.trim() || u.email).join('; '),
+      },
+      { header: 'Parts', value: (j) => Number(j.$extras.parts_count) },
+      { header: 'Hours on site', value: (j) => (j.sheetAnswers ?? {}).hours_on_site },
+      { header: 'Created', value: (j) => j.createdAt },
+      { header: 'Completed', value: (j) => j.completedAt },
+    ])
+    await audit(ctx, 'export.jobs')
+    return sendCsv(ctx.response, 'jobs', csv)
   }
 }

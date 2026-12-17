@@ -39,6 +39,9 @@ export const jobListValidator = vine.create({
   status: vine.enum([...JOB_STATUSES, 'active'] as const).optional(),
   jobType: vine.enum(JOB_TYPES).optional(),
   customerId: id().optional(),
+  machineId: id().optional(),
+  /** Only jobs made by this maintenance plan. */
+  planId: id().optional(),
   /** Only jobs this user is on. */
   userId: id().optional(),
 })

@@ -1,5 +1,6 @@
 import vine from '@vinejs/vine'
 import { UNIT_STATUSES } from '#models/unit'
+import { MACHINE_STATUSES } from '#models/machine'
 
 const money = () => vine.number().min(0).max(100_000_000).decimal([0, 2])
 const text = (max = 200) => vine.string().trim().maxLength(max)
@@ -127,13 +128,27 @@ export const customerValidator = vine.create({
   notes: text(2000).nullable().optional(),
 })
 
-export const machineValidator = vine.create({
+export const machineFields = {
   name: text().minLength(1),
   model: text().nullable().optional(),
   serialNumber: text().nullable().optional(),
   location: text().nullable().optional(),
   notes: text(2000).nullable().optional(),
-})
+  // Asset register details
+  manufacturer: text().nullable().optional(),
+  assetTag: text(100).nullable().optional(),
+  installDate: vine
+    .date({ formats: ['YYYY-MM-DD'] })
+    .nullable()
+    .optional(),
+  warrantyExpires: vine
+    .date({ formats: ['YYYY-MM-DD'] })
+    .nullable()
+    .optional(),
+  status: vine.enum(MACHINE_STATUSES).optional(),
+}
+
+export const machineValidator = vine.create(machineFields)
 
 export const listValidator = vine.create({
   page: vine.number().withoutDecimals().min(1).optional(),

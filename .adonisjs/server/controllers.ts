@@ -5,11 +5,14 @@
 
 export const controllers = {
   AccessTokens: () => import('#controllers/access_tokens_controller'),
+  Assets: () => import('#controllers/assets_controller'),
   AuditLogs: () => import('#controllers/audit_logs_controller'),
   Customers: () => import('#controllers/customers_controller'),
   Exports: () => import('#controllers/exports_controller'),
   Jobs: () => import('#controllers/jobs_controller'),
+  Maintenance: () => import('#controllers/maintenance_controller'),
   Products: () => import('#controllers/products_controller'),
+  Reports: () => import('#controllers/reports_controller'),
   Stock: () => import('#controllers/stock_controller'),
   Units: () => import('#controllers/units_controller'),
   Users: () => import('#controllers/users_controller'),
