@@ -1,0 +1,99 @@
+/* eslint-disable prettier/prettier */
+import type { routes } from './index.ts'
+
+export interface ApiDefinition {
+  auth: {
+    login: typeof routes['auth.login']
+    me: typeof routes['auth.me']
+    logout: typeof routes['auth.logout']
+    password: typeof routes['auth.password']
+  }
+  health: typeof routes['health']
+  users: {
+    names: typeof routes['users.names']
+    index: typeof routes['users.index']
+    store: typeof routes['users.store']
+    update: typeof routes['users.update']
+    destroy: typeof routes['users.destroy']
+  }
+  audit: {
+    index: typeof routes['audit.index']
+  }
+  scan: typeof routes['scan']
+  products: {
+    index: typeof routes['products.index']
+    summary: typeof routes['products.summary']
+    store: typeof routes['products.store']
+    show: typeof routes['products.show']
+    update: typeof routes['products.update']
+    destroy: typeof routes['products.destroy']
+    adjust: typeof routes['products.adjust']
+    order: typeof routes['products.order']
+    receive: typeof routes['products.receive']
+    movements: typeof routes['products.movements']
+    image: typeof routes['products.image'] & {
+      upload: typeof routes['products.image.upload']
+      delete: typeof routes['products.image.delete']
+    }
+    images: {
+      store: typeof routes['products.images.store']
+      show: typeof routes['products.images.show']
+      destroy: typeof routes['products.images.destroy']
+    }
+  }
+  stock: {
+    checkOut: typeof routes['stock.check_out']
+    checkIn: typeof routes['stock.check_in']
+    movements: typeof routes['stock.movements']
+    checkedOut: typeof routes['stock.checked_out']
+  }
+  reminders: {
+    lowStock: typeof routes['reminders.low_stock']
+  }
+  units: {
+    index: typeof routes['units.index']
+    store: typeof routes['units.store']
+    timeline: typeof routes['units.timeline']
+    show: typeof routes['units.show']
+    status: typeof routes['units.status']
+    assign: typeof routes['units.assign']
+    notes: typeof routes['units.notes']
+    destroy: typeof routes['units.destroy']
+  }
+  customers: {
+    index: typeof routes['customers.index']
+    store: typeof routes['customers.store']
+    show: typeof routes['customers.show']
+    update: typeof routes['customers.update']
+    destroy: typeof routes['customers.destroy']
+    machines: {
+      store: typeof routes['customers.machines.store']
+      update: typeof routes['customers.machines.update']
+      destroy: typeof routes['customers.machines.destroy']
+    }
+  }
+  jobs: {
+    meta: typeof routes['jobs.meta']
+    index: typeof routes['jobs.index']
+    store: typeof routes['jobs.store']
+    show: typeof routes['jobs.show']
+    update: typeof routes['jobs.update']
+    destroy: typeof routes['jobs.destroy']
+    parts: {
+      store: typeof routes['jobs.parts.store']
+      destroy: typeof routes['jobs.parts.destroy']
+    }
+    sheet: typeof routes['jobs.sheet']
+    signature: typeof routes['jobs.signature']
+    complete: typeof routes['jobs.complete']
+    reopen: typeof routes['jobs.reopen']
+  }
+  exports: {
+    stock: typeof routes['exports.stock']
+    lowStock: typeof routes['exports.low_stock']
+    movements: typeof routes['exports.movements']
+    units: typeof routes['exports.units']
+    unitHistory: typeof routes['exports.unit_history']
+    customers: typeof routes['exports.customers']
+  }
+}
