@@ -17,7 +17,7 @@ import {
   listValidator,
   bulkAddValidator,
 } from '#validators/stock'
-import { changeQuantity, recordUnitEvent } from '#services/stock_service'
+import { changeQuantity, productHasSerials, recordUnitEvent } from '#services/stock_service'
 import { audit } from '#services/audit_service'
 import { storeProductImage, readProductImage, deleteProductImage } from '#services/image_service'
 
@@ -122,6 +122,7 @@ export default class ProductsController {
       data: {
         ...product.serialize(),
         imageIds: await imageIds(product.id),
+        hasSerials: units.length > 0,
         units: units.map((u) => u.serialize()),
       },
     }
@@ -135,7 +136,10 @@ export default class ProductsController {
       .trim()
       .slice(0, 200)
     const product = await Product.findBy('barcode', code)
-    if (product) return { data: { type: 'product', product } }
+    if (product) {
+      const hasSerials = await productHasSerials(db, product.id)
+      return { data: { type: 'product', product: { ...product.serialize(), hasSerials } } }
+    }
 
     const unit = await Unit.query()
       .where('serial_number', code)

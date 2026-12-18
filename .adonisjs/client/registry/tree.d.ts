@@ -58,6 +58,8 @@ export interface ApiDefinition {
   stock: {
     checkOut: typeof routes['stock.check_out']
     checkIn: typeof routes['stock.check_in']
+    toggle: typeof routes['stock.toggle']
+    bulk: typeof routes['stock.bulk']
     movements: typeof routes['stock.movements']
     checkedOut: typeof routes['stock.checked_out']
   }

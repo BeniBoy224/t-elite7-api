@@ -528,6 +528,32 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['checkIn']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'stock.toggle': {
+    methods: ["POST"]
+    pattern: '/api/v1/stock/toggle'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/stock').toggleValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/stock').toggleValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['toggle']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['toggle']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['toggle']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'stock.bulk': {
+    methods: ["POST"]
+    pattern: '/api/v1/stock/bulk'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/stock').bulkCheckValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/stock').bulkCheckValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['bulk']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['bulk']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['bulk']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'stock.movements': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/stock/movements'

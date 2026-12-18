@@ -202,6 +202,14 @@ router
           .use(can('checkinout.use'))
           .as('stock.check_in')
         router
+          .post('stock/toggle', [controllers.Stock, 'toggle'])
+          .use(can('checkinout.use'))
+          .as('stock.toggle')
+        router
+          .post('stock/bulk', [controllers.Stock, 'bulk'])
+          .use(can('checkinout.use'))
+          .as('stock.bulk')
+        router
           .get('stock/movements', [controllers.Stock, 'movements'])
           .use(can('stock.view', 'checkinout.use'))
           .as('stock.movements')

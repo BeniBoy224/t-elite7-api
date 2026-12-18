@@ -73,18 +73,45 @@ test.group('Elite7 API', (group) => {
     created.assertStatus(201)
     assert.equal((created.body() as any).data.costPrice, 10.25)
 
-    const out = await client
+    // It has a serial number, so it cannot be checked out by quantity.
+    const byQty = await client
       .post('/api/v1/stock/check-out')
       .bearerToken(token)
       .json({ barcode: '123456', quantity: 2, personName: 'Jo' })
-    out.assertStatus(200)
-    assert.equal(out.body().data.product.quantity, 1)
+    byQty.assertStatus(422)
+    assert.include((byQty.body() as any).errors[0].message, 'Scan the serial number')
 
-    const tooMany = await client
-      .post('/api/v1/stock/check-out')
+    const scanned = await client.get('/api/v1/scan/123456').bearerToken(token)
+    assert.isTrue((scanned.body() as any).data.product.hasSerials)
+
+    // Scanning the serial checks it out, scanning it again checks it back in.
+    const out = await client
+      .post('/api/v1/stock/toggle')
       .bearerToken(token)
-      .json({ barcode: '123456', quantity: 5, personName: 'Jo' })
-    tooMany.assertStatus(422)
+      .json({ serialNumber: 'SN-1', personName: 'Jo' })
+    out.assertStatus(200)
+    assert.equal(out.body().data.action, 'check_out')
+    assert.equal(out.body().data.unit.status, 'checked_out')
+    assert.equal(out.body().data.unit.heldBy, 'Jo')
+    const back = await client
+      .post('/api/v1/stock/toggle')
+      .bearerToken(token)
+      .json({ serialNumber: 'SN-1', personName: 'Jo' })
+    back.assertStatus(200)
+    assert.equal(back.body().data.action, 'check_in')
+    assert.equal(back.body().data.unit.status, 'in_stock')
+
+    const byQtyIn = await client
+      .post('/api/v1/stock/check-in')
+      .bearerToken(token)
+      .json({ barcode: '123456', quantity: 1, personName: 'Jo' })
+    byQtyIn.assertStatus(422)
+
+    const unknown = await client
+      .post('/api/v1/stock/toggle')
+      .bearerToken(token)
+      .json({ serialNumber: 'NOPE', personName: 'Jo' })
+    unknown.assertStatus(404)
 
     const units = await client.get('/api/v1/units?q=SN-1').bearerToken(token)
     const unitId = (units.body() as any).data[0].id
@@ -97,15 +124,13 @@ test.group('Elite7 API', (group) => {
     const timeline = await client.get('/api/v1/units/serial/SN-1/timeline').bearerToken(token)
     assert.deepEqual(
       timeline.body().data.events.map((e: any) => e.eventType),
-      ['created', 'status_change']
+      ['created', 'checked_out', 'checked_in', 'status_change']
     )
 
     const reminders = await client.get('/api/v1/reminders/low-stock').bearerToken(token)
     assert.equal(reminders.body().data[0].product.barcode, '123456')
-    // 1 on the shelf went broken, but Jo still has 2 checked out (not used),
-    // so it is low rather than out of stock.
+    // The serial-numbered one went broken, leaving 2: at the reorder level.
     assert.equal(reminders.body().data[0].urgency, 'low')
-    assert.include(reminders.body().data[0].reason, '2 checked out')
 
     const csv = await client.get('/api/v1/exports/stock.csv').bearerToken(token)
     csv.assertStatus(200)
@@ -214,5 +239,81 @@ test.group('Pick lists', (group) => {
     const makers = await client.get('/api/v1/assets/manufacturers').bearerToken(token)
     makers.assertStatus(200)
     assert.deepEqual((makers.body() as any).data, ['ABB', 'Siemens'])
+  })
+  test('bulk check in / out for one person, all or nothing', async ({ client, assert }) => {
+    const user = await createUser({
+      email: 'a@example.com',
+      password: 'CorrectHorse123',
+      role: 'admin',
+    })
+    const token = await tokenFor(user)
+    const base = { costPrice: 1, customerPrice: 2, reorderLevel: 0, leadTimeDays: 7 }
+    await client
+      .post('/api/v1/products')
+      .bearerToken(token)
+      .json({ ...base, barcode: 'SCREW', name: 'Screws', quantity: 50 })
+    await client
+      .post('/api/v1/products')
+      .bearerToken(token)
+      .json({ ...base, barcode: 'FEED', name: 'Feeder', quantity: 1, serialNumber: 'F-1' })
+    const feed = await client.get('/api/v1/scan/FEED').bearerToken(token)
+    const f2 = await client.post('/api/v1/units').bearerToken(token).json({
+      productId: feed.body().data.product.id,
+      serialNumber: 'F-2',
+      addToStock: true,
+    })
+    f2.assertStatus(201)
+
+    const out = await client
+      .post('/api/v1/stock/bulk')
+      .bearerToken(token)
+      .json({
+        personName: 'Jo',
+        items: [
+          { serialNumber: 'F-1' },
+          { serialNumber: 'F-2' },
+          { barcode: 'SCREW', quantity: 10, action: 'check_out' },
+        ],
+      })
+    out.assertStatus(200)
+    assert.equal(out.body().data.checkedOut, 12)
+
+    // F-1 goes back in, F-2 is wrongly asked to go out again: nothing is booked.
+    const bad = await client
+      .post('/api/v1/stock/bulk')
+      .bearerToken(token)
+      .json({
+        personName: 'Jo',
+        items: [{ serialNumber: 'F-1' }, { serialNumber: 'F-2', action: 'check_out' }],
+      })
+    bad.assertStatus(422)
+    assert.include(bad.body().errors[0].message, 'F-2')
+    const f1 = await client.get('/api/v1/scan/F-1').bearerToken(token)
+    assert.equal(f1.body().data.unit.status, 'checked_out')
+
+    // A product with serials cannot go out by quantity, even in bulk.
+    const byQty = await client
+      .post('/api/v1/stock/bulk')
+      .bearerToken(token)
+      .json({ personName: 'Jo', items: [{ barcode: 'FEED', quantity: 1, action: 'check_out' }] })
+    byQty.assertStatus(422)
+
+    const back = await client
+      .post('/api/v1/stock/bulk')
+      .bearerToken(token)
+      .json({
+        personName: 'Jo',
+        items: [
+          { serialNumber: 'F-1' },
+          { serialNumber: 'F-2' },
+          { barcode: 'SCREW', quantity: 4, action: 'check_in' },
+        ],
+      })
+    back.assertStatus(200)
+    assert.equal(back.body().data.checkedIn, 6)
+    const screws = await client.get('/api/v1/scan/SCREW').bearerToken(token)
+    assert.equal(screws.body().data.product.quantity, 44)
+    assert.equal(screws.body().data.product.checkedOutQuantity, 6)
+    assert.isFalse(screws.body().data.product.hasSerials)
   })
 })

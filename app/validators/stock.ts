@@ -99,6 +99,27 @@ export const checkInValidator = vine.create({
   notes: text(1000).nullable().optional(),
 })
 
+export const toggleValidator = vine.create({
+  serialNumber: text().minLength(1),
+  personName: text().minLength(1),
+  notes: text(1000).nullable().optional(),
+})
+
+export const bulkCheckValidator = vine.create({
+  personName: text().minLength(1),
+  notes: text(1000).nullable().optional(),
+  items: vine
+    .array(
+      vine.object({
+        ...itemRef,
+        quantity: vine.number().withoutDecimals().min(1).max(100_000).optional(),
+        action: vine.enum(['check_out', 'check_in'] as const).optional(),
+      })
+    )
+    .minLength(1)
+    .maxLength(500),
+})
+
 export const adjustValidator = vine.create({
   quantity: vine.number().withoutDecimals().min(0).max(1_000_000),
   notes: text(1000).minLength(1),
