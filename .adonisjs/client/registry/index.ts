@@ -350,6 +350,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"jobs"],[1,"id"],[0,"parts"],[1,"partId"]],
     types: placeholder as Registry['jobs.parts.destroy']['types'],
   },
+  'jobs.parts.update': {
+    methods: ["PUT"],
+    pattern: '/api/v1/jobs/:id/parts/:partId',
+    tokens: [[0,"api"],[0,"v1"],[0,"jobs"],[1,"id"],[0,"parts"],[1,"partId"]],
+    types: placeholder as Registry['jobs.parts.update']['types'],
+  },
   'jobs.sheet': {
     methods: ["PUT"],
     pattern: '/api/v1/jobs/:id/sheet',

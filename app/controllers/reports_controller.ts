@@ -125,10 +125,11 @@ export default class ReportsController {
         )
       )
       .select(db.raw('COUNT(*) FILTER (WHERE jobs.scheduled_for < ?) as overdue', [todayIso]))
+    // Parts count once used, i.e. when their job was completed.
     const partsByUser = await db
       .from('job_parts')
-      .where('created_at', '>=', start)
-      .where('created_at', '<', end)
+      .where('used_at', '>=', start)
+      .where('used_at', '<', end)
       .whereNotNull('added_by')
       .groupBy('added_by')
       .select('added_by')
@@ -191,8 +192,8 @@ export default class ReportsController {
     const partRows = await db
       .from('job_parts')
       .leftJoin('products', 'products.id', 'job_parts.product_id')
-      .where('job_parts.created_at', '>=', start)
-      .where('job_parts.created_at', '<', end)
+      .where('job_parts.used_at', '>=', start)
+      .where('job_parts.used_at', '<', end)
       .groupBy('job_parts.product_id', 'job_parts.product_name')
       .select('job_parts.product_id', 'job_parts.product_name')
       .sum('job_parts.quantity as qty')
@@ -218,10 +219,15 @@ export default class ReportsController {
       .from('products')
       .count('* as products')
       .sum('quantity as units')
+      .sum('checked_out_quantity as checked_out')
       .select(db.raw('COALESCE(SUM(quantity * cost_price), 0) as stock_cost'))
       .select(db.raw('COALESCE(SUM(quantity * customer_price), 0) as stock_value'))
-      .select(db.raw('COUNT(*) FILTER (WHERE quantity <= reorder_level) as low_stock'))
-      .select(db.raw('COUNT(*) FILTER (WHERE quantity = 0) as out_of_stock'))
+      .select(
+        db.raw(
+          'COUNT(*) FILTER (WHERE quantity + checked_out_quantity <= reorder_level) as low_stock'
+        )
+      )
+      .select(db.raw('COUNT(*) FILTER (WHERE quantity + checked_out_quantity = 0) as out_of_stock'))
       .select(db.raw('COALESCE(SUM(on_order_quantity * cost_price), 0) as on_order_cost'))
     const unitStatus = await db.from('units').groupBy('status').select('status').count('* as count')
     const topStockValue = await db
@@ -317,6 +323,7 @@ export default class ReportsController {
         stock: {
           products: Number(stock.products),
           unitsOnHand: Number(stock.units ?? 0),
+          checkedOut: Number(stock.checked_out ?? 0),
           stockCost: pounds(stock.stock_cost),
           stockValue: pounds(stock.stock_value),
           onOrderCost: pounds(stock.on_order_cost),

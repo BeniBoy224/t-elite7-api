@@ -49,9 +49,15 @@ export async function resolveItem(ref: ItemRef) {
 export type MovementType = (typeof MOVEMENT_TYPES)[number]
 
 /**
- * Changes a product's on-hand quantity and records the movement. The product
- * row is locked for the duration of the transaction so two people scanning
- * the same item at once cannot lose an update.
+ * Changes a product's shelf quantity and/or its checked-out count and
+ * records the movement. The product row is locked for the duration of the
+ * transaction so two people scanning the same item at once cannot lose an
+ * update.
+ *
+ * `delta` is the change to the shelf. `outDelta` is the change to items out
+ * with people (checked out but not used yet). For example a check out is
+ * delta -n / outDelta +n, and using checked-out items on a completed job is
+ * delta 0 / outDelta -n.
  */
 export async function changeQuantity(
   trx: TransactionClientContract,
@@ -59,7 +65,8 @@ export async function changeQuantity(
   delta: number,
   type: MovementType,
   actor: Actor,
-  unitId: number | null = null
+  unitId: number | null = null,
+  outDelta = 0
 ) {
   const product = await Product.query({ client: trx })
     .where('id', productId)
@@ -68,12 +75,13 @@ export async function changeQuantity(
   const next = product.quantity + delta
   if (next < 0) {
     throw new Exception(
-      `Not enough stock of "${product.name}". ${product.quantity} available, ${-delta} requested.`,
+      `Not enough stock of "${product.name}". ${product.quantity} on the shelf, ${-delta} needed.`,
       { status: 422, code: 'E_INSUFFICIENT_STOCK' }
     )
   }
 
   product.quantity = next
+  product.checkedOutQuantity = Math.max(0, product.checkedOutQuantity + outDelta)
   await product.useTransaction(trx).save()
 
   const movement = await StockMovement.create(
@@ -82,6 +90,7 @@ export async function changeQuantity(
       unitId,
       movementType: type,
       quantityChange: delta,
+      outChange: outDelta,
       quantityAfter: next,
       personName: actor.personName ?? null,
       notes: actor.notes ?? null,
@@ -91,6 +100,43 @@ export async function changeQuantity(
   )
 
   return { product, movement }
+}
+
+/**
+ * How many of a product a person has checked out and not used or returned
+ * (items without a serial number).
+ */
+export async function outstandingFor(
+  trx: TransactionClientContract,
+  productId: number,
+  personName: string
+) {
+  const [row] = await trx
+    .from('stock_movements')
+    .where('product_id', productId)
+    .where('person_name', personName)
+    .whereNull('unit_id')
+    .sum('out_change as out')
+  return Math.max(0, Number(row?.out ?? 0))
+}
+
+/**
+ * How many of a person's checked-out items are already put on jobs that are
+ * not completed yet (so are spoken for).
+ */
+export async function allocatedFor(
+  trx: TransactionClientContract,
+  productId: number,
+  personName: string
+) {
+  const [row] = await trx
+    .from('job_parts')
+    .where('product_id', productId)
+    .where('person_name', personName)
+    .whereNull('unit_id')
+    .whereNull('used_at')
+    .sum('quantity as qty')
+  return Number(row?.qty ?? 0)
 }
 
 /**
@@ -120,9 +166,10 @@ export async function recordUnitEvent(
 }
 
 /**
- * Moves a unit to a new status. A unit only counts towards shelf stock while
- * it is "in_stock", so leaving or entering that status moves the product's
- * quantity too.
+ * Moves a unit to a new status. A unit counts towards shelf stock while it
+ * is "in_stock" and towards checked-out stock while it is "checked_out", so
+ * entering or leaving either status moves the product's counts too. Leaving
+ * both (for example fitted at a customer) is when it counts as used.
  */
 export async function setUnitStatus(
   trx: TransactionClientContract,
@@ -132,10 +179,10 @@ export async function setUnitStatus(
   eventType = 'status_change'
 ) {
   const from = unit.status
-  if (from === 'in_stock' && status !== 'in_stock') {
-    await changeQuantity(trx, unit.productId, -1, 'unit_status', actor, unit.id)
-  } else if (from !== 'in_stock' && status === 'in_stock') {
-    await changeQuantity(trx, unit.productId, 1, 'unit_status', actor, unit.id)
+  const shelf = Number(status === 'in_stock') - Number(from === 'in_stock')
+  const out = Number(status === 'checked_out') - Number(from === 'checked_out')
+  if (shelf !== 0 || out !== 0) {
+    await changeQuantity(trx, unit.productId, shelf, 'unit_status', actor, unit.id, out)
   }
 
   unit.status = status
@@ -163,24 +210,30 @@ export type LowStockEntry = {
 /**
  * Works out which products need re-ordering.
  *
- * A product is flagged when its quantity (plus anything already on order) is
- * at or below its re-order level, or when recent usage says it will run out
+ * Stock held = on the shelf + checked out to people but not used yet. A
+ * product is flagged when stock held (plus anything already on order) is at
+ * or below its re-order level, or when recent usage says it will run out
  * before a new delivery could arrive given its lead time.
+ *
+ * Usage only counts items actually used (on a completed job, or a serial
+ * unit leaving our hands), never items that were just checked out.
  */
 export async function lowStockReport(usageWindowDays = 90): Promise<LowStockEntry[]> {
   const since = DateTime.utc().minus({ days: usageWindowDays })
   const usageRows = await db
     .from('stock_movements')
     .select('product_id')
-    .sum('quantity_change as used')
-    .where('quantity_change', '<', 0)
-    .whereIn('movement_type', ['check_out', 'unit_status', 'job'])
+    // shelf + checked-out change: a check out is 0, use on a job is -n, and a
+    // reopened job or a part taken off it gives it back.
+    .select(db.raw('SUM(quantity_change + out_change) as used'))
+    .whereIn('movement_type', ['check_out', 'unit_status', 'job', 'job_return'])
     .where('created_at', '>=', since.toSQL()!)
     .groupBy('product_id')
 
   const usage = new Map<number, number>()
   for (const row of usageRows) {
-    usage.set(Number(row.product_id), Math.abs(Number(row.used)) / usageWindowDays)
+    const used = -Number(row.used)
+    if (used > 0) usage.set(Number(row.product_id), used / usageWindowDays)
   }
 
   const products = await Product.query().orderBy('name')
@@ -189,25 +242,29 @@ export async function lowStockReport(usageWindowDays = 90): Promise<LowStockEntr
 
   for (const product of products) {
     const usagePerDay = usage.get(product.id) ?? 0
-    const daysLeft = usagePerDay > 0 ? product.quantity / usagePerDay : null
-    const available = product.quantity + product.onOrderQuantity
+    const held = product.quantity + product.checkedOutQuantity
+    const daysLeft = usagePerDay > 0 ? held / usagePerDay : null
+    const available = held + product.onOrderQuantity
 
     const belowLevel = available <= product.reorderLevel
     const runsOutBeforeDelivery =
       daysLeft !== null && product.onOrderQuantity === 0 && daysLeft <= product.leadTimeDays
 
-    if (product.quantity > 0 && !belowLevel && !runsOutBeforeDelivery) continue
+    if (held > 0 && !belowLevel && !runsOutBeforeDelivery) continue
 
     let urgency: LowStockEntry['urgency'] = 'low'
-    if (product.quantity === 0) urgency = 'out_of_stock'
+    if (held === 0) urgency = 'out_of_stock'
     else if (runsOutBeforeDelivery) urgency = 'critical'
 
+    const out = product.checkedOutQuantity
+    const heldText =
+      out > 0 ? `${held} (${product.quantity} on shelf, ${out} checked out)` : `${held}`
     const reason =
-      product.quantity === 0
+      held === 0
         ? 'Out of stock'
         : runsOutBeforeDelivery
           ? `Expected to run out in ${Math.floor(daysLeft!)} days, delivery takes ${product.leadTimeDays} days`
-          : `Quantity ${product.quantity} is at or below re-order level ${product.reorderLevel}`
+          : `Stock ${heldText} is at or below re-order level ${product.reorderLevel}`
 
     // Enough to cover the lead time at current usage plus the re-order level.
     const cover = Math.ceil(usagePerDay * product.leadTimeDays) + product.reorderLevel - available

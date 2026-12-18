@@ -61,7 +61,7 @@ export default class ProductsController {
       })
     }
     if (lowStock) {
-      query.whereRaw('quantity <= reorder_level')
+      query.whereRaw('quantity + checked_out_quantity <= reorder_level')
     }
     const result = await query.paginate(page, perPage)
     return result.serialize()
@@ -73,14 +73,20 @@ export default class ProductsController {
       .from('products')
       .count('* as products')
       .sum('quantity as units')
+      .sum('checked_out_quantity as checked_out')
       .select(db.raw('COALESCE(SUM(quantity * cost_price), 0) as stock_cost'))
       .select(db.raw('COALESCE(SUM(quantity * customer_price), 0) as stock_value'))
-      .select(db.raw('COUNT(*) FILTER (WHERE quantity <= reorder_level) as low_stock'))
-      .select(db.raw('COUNT(*) FILTER (WHERE quantity = 0) as out_of_stock'))
+      .select(
+        db.raw(
+          'COUNT(*) FILTER (WHERE quantity + checked_out_quantity <= reorder_level) as low_stock'
+        )
+      )
+      .select(db.raw('COUNT(*) FILTER (WHERE quantity + checked_out_quantity = 0) as out_of_stock'))
     return {
       data: {
         products: Number(row.products),
         unitsOnHand: Number(row.units ?? 0),
+        checkedOut: Number(row.checked_out ?? 0),
         stockCost: Number(row.stock_cost) / 100,
         stockValue: Number(row.stock_value) / 100,
         lowStock: Number(row.low_stock),
@@ -138,6 +144,7 @@ export default class ProductsController {
           reorderLevel: payload.reorderLevel,
           reorderQuantity: payload.reorderQuantity ?? 0,
           leadTimeDays: payload.leadTimeDays,
+          warrantyMonths: payload.warrantyMonths ?? null,
           quantity: 0,
         },
         { client: trx }

@@ -37,6 +37,15 @@ export default class Product extends ProductSchema {
 
   @computed()
   get isLowStock() {
-    return this.quantity <= this.reorderLevel
+    return this.totalQuantity <= this.reorderLevel
+  }
+
+  /**
+   * Everything we still own: on the shelf plus items checked out to people
+   * that have not been used on a completed job yet. Low stock goes by this.
+   */
+  @computed()
+  get totalQuantity() {
+    return this.quantity + this.checkedOutQuantity
   }
 }
