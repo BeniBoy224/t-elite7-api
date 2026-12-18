@@ -25,6 +25,8 @@ export const createUserValidator = vine.create({
   fullName: vine.string().trim().maxLength(200).nullable(),
   email: email().unique({ table: 'users', column: 'email' }),
   password: password(),
+  /** 'shared_pc' makes an account that can only set up shared PCs. */
+  accountType: vine.enum(['person', 'shared_pc'] as const).optional(),
   /** Groups to put the new user in (needs the users.permissions permission). */
   groupIds: vine.array(vine.number().withoutDecimals().positive()).maxLength(50).optional(),
 })
@@ -81,9 +83,32 @@ export const rememberDeviceValidator = vine.create({
   deviceName: vine.string().trim().maxLength(200).nullable().optional(),
 })
 
-export const pinLoginValidator = vine.create({
+export const resumeValidator = vine.create({
   userId: vine.number().withoutDecimals().positive(),
   deviceId: deviceId(),
   secret: vine.string().maxLength(200),
+})
+
+/** A shared PC proves itself with the secret it got when it was set up. */
+const sharedSecret = () => vine.string().minLength(20).maxLength(200)
+
+export const registerSharedPcValidator = vine.create({
+  name: vine.string().trim().minLength(1).maxLength(200),
+})
+
+export const sharedPcValidator = vine.create({
+  secret: sharedSecret(),
+})
+
+export const sharedPinSignInValidator = vine.create({
+  secret: sharedSecret(),
+  userId: vine.number().withoutDecimals().positive(),
   pin: vine.string().maxLength(20),
+})
+
+export const sharedSetPinValidator = vine.create({
+  secret: sharedSecret(),
+  userId: vine.number().withoutDecimals().positive(),
+  password: vine.string().maxLength(128),
+  pin: pin(),
 })

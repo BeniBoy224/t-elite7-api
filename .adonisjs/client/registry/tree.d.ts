@@ -4,7 +4,14 @@ import type { routes } from './index.ts'
 export interface ApiDefinition {
   auth: {
     login: typeof routes['auth.login']
-    pinLogin: typeof routes['auth.pinLogin']
+    resume: typeof routes['auth.resume']
+    sharedPc: {
+      people: typeof routes['auth.sharedPc.people']
+      signIn: typeof routes['auth.sharedPc.signIn']
+      setPin: typeof routes['auth.sharedPc.setPin']
+      remove: typeof routes['auth.sharedPc.remove']
+      register: typeof routes['auth.sharedPc.register']
+    }
     me: typeof routes['auth.me']
     logout: typeof routes['auth.logout']
     refresh: typeof routes['auth.refresh']
@@ -28,6 +35,10 @@ export interface ApiDefinition {
   }
   permissions: {
     catalogue: typeof routes['permissions.catalogue']
+  }
+  sharedPcs: {
+    index: typeof routes['sharedPcs.index']
+    destroy: typeof routes['sharedPcs.destroy']
   }
   groups: {
     index: typeof routes['groups.index']

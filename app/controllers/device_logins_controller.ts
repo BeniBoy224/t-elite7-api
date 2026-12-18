@@ -3,23 +3,13 @@ import db from '@adonisjs/lucid/services/db'
 import hash from '@adonisjs/core/services/hash'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { audit } from '#services/audit_service'
 import { publicUser } from '#controllers/access_tokens_controller'
-import { pinLoginValidator, rememberDeviceValidator, setPinValidator } from '#validators/user'
+import { rememberDeviceValidator, resumeValidator, setPinValidator } from '#validators/user'
+import { newSecret, sameHash, sha256 } from '#services/secret_service'
 
-/** A PC forgets a person after this many days without a sign-in there. */
-export const DEVICE_REMEMBER_DAYS = 21
-/** Wrong PINs in a row before a PC forgets the person. */
-export const MAX_WRONG_PINS = 5
-
-const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
-
-function sameHash(a: string, b: string) {
-  const x = Buffer.from(a)
-  const y = Buffer.from(b)
-  return x.length === y.length && timingSafeEqual(x, y)
-}
+/** A laptop keeps someone signed in until they don't open the app for this many days. */
+export const DEVICE_REMEMBER_DAYS = 90
 
 interface DeviceRow {
   id: number
@@ -63,14 +53,14 @@ export async function forgetDevices(userId: number, keepDeviceId?: string | null
 }
 
 /**
- * Quick sign-in on the Windows app. A person signs in once on a PC with
- * their password; the PC then remembers them and next time they only pick
- * their name and type their 4-digit PIN.
+ * The Windows app on a personal laptop: after one password sign-in with
+ * "Keep me signed in", the app opens straight in (no PIN). Also the PIN
+ * people use on shared PCs (see shared_pcs_controller).
  */
 export default class DeviceLoginsController {
   /**
-   * Sets the signed-in person's PIN. Changing a PIN that is already set
-   * needs their password.
+   * Sets the signed-in person's PIN for shared PCs. Changing a PIN that is
+   * already set needs their password.
    */
   async setPin(ctx: HttpContext) {
     const { request, response, auth } = ctx
@@ -85,28 +75,25 @@ export default class DeviceLoginsController {
     }
     const changed = !!user.pinHash
     user.pinHash = await hash.make(payload.pin)
+    user.failedPins = 0
     await user.save()
-    // A new PIN starts every PC's wrong-PIN count again.
-    await db.from('device_logins').where('user_id', user.id).update({ failed_pins: 0 })
     await audit(ctx, changed ? 'auth.pin_changed' : 'auth.pin_set', { type: 'user', id: user.id })
     return { data: { hasPin: true } }
   }
 
   /**
-   * Remembers the signed-in person on this PC. Sends back a secret the app
-   * keeps; with it and the PIN the person can sign in here again for
-   * 3 weeks after their last sign-in.
+   * Keeps the signed-in person signed in on this laptop. Sends back a secret
+   * the app keeps; with it the app opens signed in for 90 days after it was
+   * last used.
    */
   async remember(ctx: HttpContext) {
     const { request, response, auth } = ctx
     const user = auth.getUserOrFail()
     const { deviceId, deviceName } = await request.validateUsing(rememberDeviceValidator)
-    if (!user.pinHash) {
-      return response.conflict({
-        errors: [{ message: 'Set a PIN first', code: 'E_NO_PIN' }],
-      })
+    if (user.accountType !== 'person') {
+      return response.forbidden({ errors: [{ message: 'Only people can stay signed in' }] })
     }
-    const secret = randomBytes(32).toString('base64url')
+    const secret = newSecret()
     const now = DateTime.utc()
     const expiresAt = now.plus({ days: DEVICE_REMEMBER_DAYS })
     const values = {
@@ -127,13 +114,13 @@ export default class DeviceLoginsController {
   }
 
   /**
-   * Signs in with a remembered PC's secret and the person's PIN. Five wrong
-   * PINs in a row and the PC forgets the person: they must use their
-   * password again.
+   * Opens the app on a personal laptop that keeps the person signed in: the
+   * laptop's secret gives a fresh session, and keeps it remembered for
+   * another 90 days.
    */
-  async pinLogin(ctx: HttpContext) {
+  async resume(ctx: HttpContext) {
     const { request, response } = ctx
-    const payload = await request.validateUsing(pinLoginValidator)
+    const payload = await request.validateUsing(resumeValidator)
     const forgotten = (message: string) =>
       response.forbidden({ errors: [{ message, code: 'E_DEVICE_FORGOTTEN' }] })
 
@@ -147,46 +134,19 @@ export default class DeviceLoginsController {
       !row ||
       !user ||
       !user.isActive ||
-      !user.pinHash ||
+      user.accountType !== 'person' ||
       !sameHash(row.secret_hash, sha256(payload.secret))
     ) {
-      return forgotten('This PC does not remember you any more. Sign in with your password.')
+      return forgotten('Please sign in again.')
     }
     if (row.expires_at <= new Date()) {
       await db.from('device_logins').where('id', row.id).delete()
-      return forgotten('It has been 3 weeks since you signed in here. Sign in with your password.')
-    }
-
-    const pinOk = /^\d{4}$/.test(payload.pin) && (await hash.verify(user.pinHash, payload.pin))
-    if (!pinOk) {
-      const [updated] = await db
-        .from('device_logins')
-        .where('id', row.id)
-        .increment('failed_pins', 1)
-        .returning('failed_pins')
-      const failed = Number(updated?.failed_pins ?? updated ?? MAX_WRONG_PINS)
-      const left = MAX_WRONG_PINS - failed
-      if (left <= 0) {
-        await db.from('device_logins').where('id', row.id).delete()
-        await audit({ auth: { user }, request }, 'auth.pin_locked', { type: 'user', id: user.id })
-        return forgotten('Too many wrong PINs. Sign in with your password.')
-      }
-      await audit({ auth: { user }, request }, 'auth.pin_failed', { type: 'user', id: user.id })
-      return response.badRequest({
-        errors: [
-          {
-            message: `Wrong PIN. ${left} ${left === 1 ? 'try' : 'tries'} left.`,
-            code: 'E_WRONG_PIN',
-          },
-        ],
-        triesLeft: left,
-      })
+      return forgotten('It has been a while since you used T-Elite7 here. Please sign in again.')
     }
 
     const now = DateTime.utc()
     const expiresAt = now.plus({ days: DEVICE_REMEMBER_DAYS })
     await db.from('device_logins').where('id', row.id).update({
-      failed_pins: 0,
       last_used_at: now.toJSDate(),
       expires_at: expiresAt.toJSDate(),
       updated_at: now.toJSDate(),
@@ -196,13 +156,12 @@ export default class DeviceLoginsController {
     const token = await User.accessTokens.create(user, ['*'], {
       name: request.header('user-agent')?.slice(0, 200),
     })
-    await audit({ auth: { user }, request }, 'auth.pin_login', { type: 'user', id: user.id })
+    await audit({ auth: { user }, request }, 'auth.resume', { type: 'user', id: user.id })
     return {
       data: {
         user: await publicUser(user),
         token: token.value!.release(),
         expiresAt: token.expiresAt,
-        rememberedUntil: expiresAt.toISO(),
       },
     }
   }

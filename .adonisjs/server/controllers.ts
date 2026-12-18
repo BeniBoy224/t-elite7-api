@@ -15,6 +15,7 @@ export const controllers = {
   Maintenance: () => import('#controllers/maintenance_controller'),
   Products: () => import('#controllers/products_controller'),
   Reports: () => import('#controllers/reports_controller'),
+  SharedPcs: () => import('#controllers/shared_pcs_controller'),
   Stock: () => import('#controllers/stock_controller'),
   Units: () => import('#controllers/units_controller'),
   Users: () => import('#controllers/users_controller'),

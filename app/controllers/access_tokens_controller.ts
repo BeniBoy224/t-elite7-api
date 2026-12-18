@@ -29,7 +29,9 @@ export async function publicUser(user: User) {
     isActive: user.isActive,
     initials: user.initials,
     lastLoginAt: user.lastLoginAt,
-    /** Has a 4-digit PIN for quick sign-in on the Windows app. */
+    /** 'person', or 'shared_pc' for an account that only sets up shared PCs. */
+    accountType: user.accountType,
+    /** Has a 4-digit PIN for signing in on shared PCs. */
     hasPin: !!user.pinHash,
     groups: access.groups,
     fullAccess: access.fullAccess,
@@ -73,10 +75,16 @@ export default class AccessTokensController {
 
     user.lastLoginAt = DateTime.utc()
     await user.save()
-    const token = await User.accessTokens.create(user, ['*'], {
+    // A Shared PC account only gets a short session for setting up a PC.
+    const sharedPc = user.accountType === 'shared_pc'
+    const token = await User.accessTokens.create(user, sharedPc ? ['shared_pc'] : ['*'], {
       name: request.header('user-agent')?.slice(0, 200),
       // Phone sessions slide: 3 weeks now, renewed on every unlock (see refresh).
-      ...(client === 'mobile' ? { expiresIn: `${MOBILE_SESSION_DAYS} days` } : {}),
+      ...(sharedPc
+        ? { expiresIn: '15 minutes' }
+        : client === 'mobile'
+          ? { expiresIn: `${MOBILE_SESSION_DAYS} days` }
+          : {}),
     })
     await audit({ auth: { user }, request }, 'auth.login', { type: 'user', id: user.id })
 
@@ -146,7 +154,7 @@ export default class AccessTokensController {
         await User.accessTokens.delete(user, token.identifier)
       }
     }
-    // Other PCs forget the person too (this one keeps remembering them).
+    // Other laptops stop keeping them signed in (this one carries on).
     await forgetDevices(user.id, payload.deviceId)
     await audit(ctx, 'auth.password_changed', { type: 'user', id: user.id })
     return { message: 'Password changed' }

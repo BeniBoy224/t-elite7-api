@@ -14,11 +14,35 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"login"]],
     types: placeholder as Registry['auth.login']['types'],
   },
-  'auth.pinLogin': {
+  'auth.resume': {
     methods: ["POST"],
-    pattern: '/api/v1/auth/pin-login',
-    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"pin-login"]],
-    types: placeholder as Registry['auth.pinLogin']['types'],
+    pattern: '/api/v1/auth/resume',
+    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"resume"]],
+    types: placeholder as Registry['auth.resume']['types'],
+  },
+  'auth.sharedPc.people': {
+    methods: ["POST"],
+    pattern: '/api/v1/auth/shared-pc/people',
+    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"shared-pc"],[0,"people"]],
+    types: placeholder as Registry['auth.sharedPc.people']['types'],
+  },
+  'auth.sharedPc.signIn': {
+    methods: ["POST"],
+    pattern: '/api/v1/auth/shared-pc/sign-in',
+    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"shared-pc"],[0,"sign-in"]],
+    types: placeholder as Registry['auth.sharedPc.signIn']['types'],
+  },
+  'auth.sharedPc.setPin': {
+    methods: ["POST"],
+    pattern: '/api/v1/auth/shared-pc/set-pin',
+    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"shared-pc"],[0,"set-pin"]],
+    types: placeholder as Registry['auth.sharedPc.setPin']['types'],
+  },
+  'auth.sharedPc.remove': {
+    methods: ["POST"],
+    pattern: '/api/v1/auth/shared-pc/remove',
+    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"shared-pc"],[0,"remove"]],
+    types: placeholder as Registry['auth.sharedPc.remove']['types'],
   },
   'health': {
     methods: ["GET","HEAD"],
@@ -49,6 +73,12 @@ const routes = {
     pattern: '/api/v1/auth/password',
     tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"password"]],
     types: placeholder as Registry['auth.password']['types'],
+  },
+  'auth.sharedPc.register': {
+    methods: ["POST"],
+    pattern: '/api/v1/auth/shared-pc',
+    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"shared-pc"]],
+    types: placeholder as Registry['auth.sharedPc.register']['types'],
   },
   'auth.pin': {
     methods: ["PUT"],
@@ -133,6 +163,18 @@ const routes = {
     pattern: '/api/v1/users/:id/devices/:deviceLoginId',
     tokens: [[0,"api"],[0,"v1"],[0,"users"],[1,"id"],[0,"devices"],[1,"deviceLoginId"]],
     types: placeholder as Registry['users.forgetDevice']['types'],
+  },
+  'sharedPcs.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/shared-pcs',
+    tokens: [[0,"api"],[0,"v1"],[0,"shared-pcs"]],
+    types: placeholder as Registry['sharedPcs.index']['types'],
+  },
+  'sharedPcs.destroy': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/shared-pcs/:id',
+    tokens: [[0,"api"],[0,"v1"],[0,"shared-pcs"],[1,"id"]],
+    types: placeholder as Registry['sharedPcs.destroy']['types'],
   },
   'groups.index': {
     methods: ["GET","HEAD"],

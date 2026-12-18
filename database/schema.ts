@@ -346,6 +346,25 @@ export class RateLimitSchema extends BaseModel {
   declare points: number
 }
 
+export class SharedPcSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'lastUsedAt', 'name', 'secretHash', 'setUpBy', 'updatedAt'] as const
+  $columns = SharedPcSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare lastUsedAt: DateTime | null
+  @column()
+  declare name: string
+  @column()
+  declare secretHash: string
+  @column()
+  declare setUpBy: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class StockMovementSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'movementType', 'notes', 'outChange', 'personName', 'productId', 'quantityAfter', 'quantityChange', 'unitId', 'updatedAt', 'userId'] as const
   $columns = StockMovementSchema.$columns
@@ -439,12 +458,16 @@ export class UserGroupSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'fullName', 'id', 'isActive', 'lastLoginAt', 'password', 'permissionOverrides', 'pinHash', 'updatedAt'] as const
+  static $columns = ['accountType', 'createdAt', 'email', 'failedPins', 'fullName', 'id', 'isActive', 'lastLoginAt', 'password', 'permissionOverrides', 'pinHash', 'updatedAt'] as const
   $columns = UserSchema.$columns
+  @column()
+  declare accountType: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
   declare email: string
+  @column()
+  declare failedPins: number
   @column()
   declare fullName: string | null
   @column({ isPrimary: true })

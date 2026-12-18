@@ -5,12 +5,17 @@ type ParamValue = string | number | bigint | boolean
 export type ScannedRoutes = {
   ALL: {
     'auth.login': { paramsTuple?: []; params?: {} }
-    'auth.pinLogin': { paramsTuple?: []; params?: {} }
+    'auth.resume': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.people': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.signIn': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.setPin': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.remove': { paramsTuple?: []; params?: {} }
     'health': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
     'auth.refresh': { paramsTuple?: []; params?: {} }
     'auth.password': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.register': { paramsTuple?: []; params?: {} }
     'auth.pin': { paramsTuple?: []; params?: {} }
     'auth.devices': { paramsTuple?: []; params?: {} }
     'auth.remember': { paramsTuple?: []; params?: {} }
@@ -25,6 +30,8 @@ export type ScannedRoutes = {
     'users.devices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.forgetDevices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.forgetDevice': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'deviceLoginId': ParamValue} }
+    'sharedPcs.index': { paramsTuple?: []; params?: {} }
+    'sharedPcs.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'groups.index': { paramsTuple?: []; params?: {} }
     'groups.store': { paramsTuple?: []; params?: {} }
     'groups.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -112,9 +119,14 @@ export type ScannedRoutes = {
   }
   POST: {
     'auth.login': { paramsTuple?: []; params?: {} }
-    'auth.pinLogin': { paramsTuple?: []; params?: {} }
+    'auth.resume': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.people': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.signIn': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.setPin': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.remove': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
     'auth.refresh': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.register': { paramsTuple?: []; params?: {} }
     'auth.remember': { paramsTuple?: []; params?: {} }
     'users.store': { paramsTuple?: []; params?: {} }
     'groups.store': { paramsTuple?: []; params?: {} }
@@ -152,6 +164,7 @@ export type ScannedRoutes = {
     'permissions.catalogue': { paramsTuple?: []; params?: {} }
     'users.index': { paramsTuple?: []; params?: {} }
     'users.devices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sharedPcs.index': { paramsTuple?: []; params?: {} }
     'groups.index': { paramsTuple?: []; params?: {} }
     'audit.index': { paramsTuple?: []; params?: {} }
     'scan': { paramsTuple: [ParamValue]; params: {'code': ParamValue} }
@@ -200,6 +213,7 @@ export type ScannedRoutes = {
     'permissions.catalogue': { paramsTuple?: []; params?: {} }
     'users.index': { paramsTuple?: []; params?: {} }
     'users.devices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sharedPcs.index': { paramsTuple?: []; params?: {} }
     'groups.index': { paramsTuple?: []; params?: {} }
     'audit.index': { paramsTuple?: []; params?: {} }
     'scan': { paramsTuple: [ParamValue]; params: {'code': ParamValue} }
@@ -259,6 +273,7 @@ export type ScannedRoutes = {
     'users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.forgetDevices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.forgetDevice': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'deviceLoginId': ParamValue} }
+    'sharedPcs.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'groups.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.image.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
