@@ -33,6 +33,7 @@ export interface ApiDefinition {
   scan: typeof routes['scan']
   products: {
     index: typeof routes['products.index']
+    suppliers: typeof routes['products.suppliers']
     summary: typeof routes['products.summary']
     store: typeof routes['products.store']
     show: typeof routes['products.show']
@@ -101,6 +102,7 @@ export interface ApiDefinition {
   }
   assets: {
     index: typeof routes['assets.index']
+    manufacturers: typeof routes['assets.manufacturers']
     store: typeof routes['assets.store']
     show: typeof routes['assets.show']
     update: typeof routes['assets.update']

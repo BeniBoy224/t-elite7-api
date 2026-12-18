@@ -24,6 +24,7 @@ export type ScannedRoutes = {
     'audit.index': { paramsTuple?: []; params?: {} }
     'scan': { paramsTuple: [ParamValue]; params: {'code': ParamValue} }
     'products.index': { paramsTuple?: []; params?: {} }
+    'products.suppliers': { paramsTuple?: []; params?: {} }
     'products.summary': { paramsTuple?: []; params?: {} }
     'products.store': { paramsTuple?: []; params?: {} }
     'products.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -73,6 +74,7 @@ export type ScannedRoutes = {
     'jobs.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.reopen': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'assets.index': { paramsTuple?: []; params?: {} }
+    'assets.manufacturers': { paramsTuple?: []; params?: {} }
     'assets.store': { paramsTuple?: []; params?: {} }
     'assets.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'assets.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -135,6 +137,7 @@ export type ScannedRoutes = {
     'audit.index': { paramsTuple?: []; params?: {} }
     'scan': { paramsTuple: [ParamValue]; params: {'code': ParamValue} }
     'products.index': { paramsTuple?: []; params?: {} }
+    'products.suppliers': { paramsTuple?: []; params?: {} }
     'products.summary': { paramsTuple?: []; params?: {} }
     'products.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.movements': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -153,6 +156,7 @@ export type ScannedRoutes = {
     'jobs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.signature': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'assets.index': { paramsTuple?: []; params?: {} }
+    'assets.manufacturers': { paramsTuple?: []; params?: {} }
     'assets.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'maintenance.index': { paramsTuple?: []; params?: {} }
     'maintenance.upcoming': { paramsTuple?: []; params?: {} }
@@ -178,6 +182,7 @@ export type ScannedRoutes = {
     'audit.index': { paramsTuple?: []; params?: {} }
     'scan': { paramsTuple: [ParamValue]; params: {'code': ParamValue} }
     'products.index': { paramsTuple?: []; params?: {} }
+    'products.suppliers': { paramsTuple?: []; params?: {} }
     'products.summary': { paramsTuple?: []; params?: {} }
     'products.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.movements': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -196,6 +201,7 @@ export type ScannedRoutes = {
     'jobs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.signature': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'assets.index': { paramsTuple?: []; params?: {} }
+    'assets.manufacturers': { paramsTuple?: []; params?: {} }
     'assets.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'maintenance.index': { paramsTuple?: []; params?: {} }
     'maintenance.upcoming': { paramsTuple?: []; params?: {} }
