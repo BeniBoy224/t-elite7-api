@@ -3,7 +3,9 @@
 | Routes
 |--------------------------------------------------------------------------
 |
-| Every route requires a valid bearer token except POST /api/v1/auth/login.
+| Every route requires a valid bearer token except the sign-in routes:
+| auth/login, auth/resume (laptop that keeps someone signed in) and the
+| shared PC routes (the PC proves itself with its secret, people with a PIN).
 | All routes are rate limited.
 |
 */
@@ -35,11 +37,25 @@ const ASSET_LOOKUP = ['assets.view', 'jobs.view', 'maintenance.view']
 
 router
   .group(() => {
-    // The only unauthenticated route.
+    // The only unauthenticated routes.
     router
       .post('auth/login', [controllers.AccessTokens, 'store'])
       .use(authThrottle)
       .as('auth.login')
+    router
+      .post('auth/resume', [controllers.DeviceLogins, 'resume'])
+      .use(authThrottle)
+      .as('auth.resume')
+    router
+      .group(() => {
+        router.post('people', [controllers.SharedPcs, 'people']).as('people')
+        router.post('sign-in', [controllers.SharedPcs, 'signIn']).as('signIn')
+        router.post('set-pin', [controllers.SharedPcs, 'setPin']).as('setPin')
+        router.post('remove', [controllers.SharedPcs, 'unregister']).as('remove')
+      })
+      .prefix('auth/shared-pc')
+      .as('auth.sharedPc')
+      .use(authThrottle)
 
     router
       .group(() => {
@@ -52,6 +68,20 @@ router
         router
           .put('auth/password', [controllers.AccessTokens, 'changePassword'])
           .as('auth.password')
+
+        // Set up this PC as a shared PC (Shared PC accounts only)
+        router
+          .post('auth/shared-pc', [controllers.SharedPcs, 'register'])
+          .as('auth.sharedPc.register')
+
+        // Windows app: my PIN for shared PCs, and laptops that keep me signed in
+        router.put('auth/pin', [controllers.DeviceLogins, 'setPin']).as('auth.pin')
+        router.get('auth/devices', [controllers.DeviceLogins, 'mine']).as('auth.devices')
+        router.post('auth/devices', [controllers.DeviceLogins, 'remember']).as('auth.remember')
+        router
+          .delete('auth/devices/:id', [controllers.DeviceLogins, 'forgetMine'])
+          .where('id', router.matchers.number())
+          .as('auth.forgetDevice')
 
         // Names of active users for the "person" drop-downs (any signed-in user)
         router.get('users/names', [controllers.Users, 'names']).as('users.names')
@@ -75,10 +105,35 @@ router
               .put('permissions', [controllers.Users, 'setPermissions'])
               .use(can('users.permissions'))
               .as('permissions')
+            // Laptops that keep the user signed in
+            router
+              .get('devices', [controllers.DeviceLogins, 'ofUser'])
+              .use(can('users.view'))
+              .as('devices')
+            router
+              .delete('devices', [controllers.DeviceLogins, 'forgetForUser'])
+              .use(can('users.edit'))
+              .as('forgetDevices')
+            router
+              .delete('devices/:deviceLoginId', [controllers.DeviceLogins, 'forgetForUser'])
+              .where('deviceLoginId', router.matchers.number())
+              .use(can('users.edit'))
+              .as('forgetDevice')
           })
           .prefix('users/:id')
           .where('id', router.matchers.number())
           .as('users')
+
+        // Shared PCs
+        router
+          .get('shared-pcs', [controllers.SharedPcs, 'index'])
+          .use(can('users.view'))
+          .as('sharedPcs.index')
+        router
+          .delete('shared-pcs/:id', [controllers.SharedPcs, 'destroy'])
+          .where('id', router.matchers.number())
+          .use(can('users.edit'))
+          .as('sharedPcs.destroy')
 
         // Permission groups (users who can set a user's groups can list them)
         router
