@@ -5,11 +5,16 @@ type ParamValue = string | number | bigint | boolean
 export type ScannedRoutes = {
   ALL: {
     'auth.login': { paramsTuple?: []; params?: {} }
+    'auth.pinLogin': { paramsTuple?: []; params?: {} }
     'health': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
     'auth.refresh': { paramsTuple?: []; params?: {} }
     'auth.password': { paramsTuple?: []; params?: {} }
+    'auth.pin': { paramsTuple?: []; params?: {} }
+    'auth.devices': { paramsTuple?: []; params?: {} }
+    'auth.remember': { paramsTuple?: []; params?: {} }
+    'auth.forgetDevice': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.names': { paramsTuple?: []; params?: {} }
     'permissions.catalogue': { paramsTuple?: []; params?: {} }
     'users.index': { paramsTuple?: []; params?: {} }
@@ -17,6 +22,9 @@ export type ScannedRoutes = {
     'users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.permissions': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.devices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.forgetDevices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.forgetDevice': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'deviceLoginId': ParamValue} }
     'groups.index': { paramsTuple?: []; params?: {} }
     'groups.store': { paramsTuple?: []; params?: {} }
     'groups.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -104,8 +112,10 @@ export type ScannedRoutes = {
   }
   POST: {
     'auth.login': { paramsTuple?: []; params?: {} }
+    'auth.pinLogin': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
     'auth.refresh': { paramsTuple?: []; params?: {} }
+    'auth.remember': { paramsTuple?: []; params?: {} }
     'users.store': { paramsTuple?: []; params?: {} }
     'groups.store': { paramsTuple?: []; params?: {} }
     'products.bulk_add': { paramsTuple?: []; params?: {} }
@@ -137,9 +147,11 @@ export type ScannedRoutes = {
   GET: {
     'health': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
+    'auth.devices': { paramsTuple?: []; params?: {} }
     'users.names': { paramsTuple?: []; params?: {} }
     'permissions.catalogue': { paramsTuple?: []; params?: {} }
     'users.index': { paramsTuple?: []; params?: {} }
+    'users.devices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'groups.index': { paramsTuple?: []; params?: {} }
     'audit.index': { paramsTuple?: []; params?: {} }
     'scan': { paramsTuple: [ParamValue]; params: {'code': ParamValue} }
@@ -183,9 +195,11 @@ export type ScannedRoutes = {
   HEAD: {
     'health': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
+    'auth.devices': { paramsTuple?: []; params?: {} }
     'users.names': { paramsTuple?: []; params?: {} }
     'permissions.catalogue': { paramsTuple?: []; params?: {} }
     'users.index': { paramsTuple?: []; params?: {} }
+    'users.devices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'groups.index': { paramsTuple?: []; params?: {} }
     'audit.index': { paramsTuple?: []; params?: {} }
     'scan': { paramsTuple: [ParamValue]; params: {'code': ParamValue} }
@@ -228,6 +242,7 @@ export type ScannedRoutes = {
   }
   PUT: {
     'auth.password': { paramsTuple?: []; params?: {} }
+    'auth.pin': { paramsTuple?: []; params?: {} }
     'users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.permissions': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'groups.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -240,7 +255,10 @@ export type ScannedRoutes = {
     'maintenance.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
+    'auth.forgetDevice': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.forgetDevices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.forgetDevice': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'deviceLoginId': ParamValue} }
     'groups.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.image.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

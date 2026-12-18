@@ -3,7 +3,8 @@
 | Routes
 |--------------------------------------------------------------------------
 |
-| Every route requires a valid bearer token except POST /api/v1/auth/login.
+| Every route requires a valid bearer token except POST /api/v1/auth/login
+| and POST /api/v1/auth/pin-login (quick PIN sign-in on a remembered PC).
 | All routes are rate limited.
 |
 */
@@ -35,11 +36,15 @@ const ASSET_LOOKUP = ['assets.view', 'jobs.view', 'maintenance.view']
 
 router
   .group(() => {
-    // The only unauthenticated route.
+    // The only unauthenticated routes.
     router
       .post('auth/login', [controllers.AccessTokens, 'store'])
       .use(authThrottle)
       .as('auth.login')
+    router
+      .post('auth/pin-login', [controllers.DeviceLogins, 'pinLogin'])
+      .use(authThrottle)
+      .as('auth.pinLogin')
 
     router
       .group(() => {
@@ -52,6 +57,15 @@ router
         router
           .put('auth/password', [controllers.AccessTokens, 'changePassword'])
           .as('auth.password')
+
+        // Quick PIN sign-in on the Windows app: the PIN, and the PCs that remember me
+        router.put('auth/pin', [controllers.DeviceLogins, 'setPin']).as('auth.pin')
+        router.get('auth/devices', [controllers.DeviceLogins, 'mine']).as('auth.devices')
+        router.post('auth/devices', [controllers.DeviceLogins, 'remember']).as('auth.remember')
+        router
+          .delete('auth/devices/:id', [controllers.DeviceLogins, 'forgetMine'])
+          .where('id', router.matchers.number())
+          .as('auth.forgetDevice')
 
         // Names of active users for the "person" drop-downs (any signed-in user)
         router.get('users/names', [controllers.Users, 'names']).as('users.names')
@@ -75,6 +89,20 @@ router
               .put('permissions', [controllers.Users, 'setPermissions'])
               .use(can('users.permissions'))
               .as('permissions')
+            // PCs that remember the user for quick PIN sign-in
+            router
+              .get('devices', [controllers.DeviceLogins, 'ofUser'])
+              .use(can('users.view'))
+              .as('devices')
+            router
+              .delete('devices', [controllers.DeviceLogins, 'forgetForUser'])
+              .use(can('users.edit'))
+              .as('forgetDevices')
+            router
+              .delete('devices/:deviceLoginId', [controllers.DeviceLogins, 'forgetForUser'])
+              .where('deviceLoginId', router.matchers.number())
+              .use(can('users.edit'))
+              .as('forgetDevice')
           })
           .prefix('users/:id')
           .where('id', router.matchers.number())

@@ -14,6 +14,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"login"]],
     types: placeholder as Registry['auth.login']['types'],
   },
+  'auth.pinLogin': {
+    methods: ["POST"],
+    pattern: '/api/v1/auth/pin-login',
+    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"pin-login"]],
+    types: placeholder as Registry['auth.pinLogin']['types'],
+  },
   'health': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/health',
@@ -43,6 +49,30 @@ const routes = {
     pattern: '/api/v1/auth/password',
     tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"password"]],
     types: placeholder as Registry['auth.password']['types'],
+  },
+  'auth.pin': {
+    methods: ["PUT"],
+    pattern: '/api/v1/auth/pin',
+    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"pin"]],
+    types: placeholder as Registry['auth.pin']['types'],
+  },
+  'auth.devices': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/auth/devices',
+    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"devices"]],
+    types: placeholder as Registry['auth.devices']['types'],
+  },
+  'auth.remember': {
+    methods: ["POST"],
+    pattern: '/api/v1/auth/devices',
+    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"devices"]],
+    types: placeholder as Registry['auth.remember']['types'],
+  },
+  'auth.forgetDevice': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/auth/devices/:id',
+    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"devices"],[1,"id"]],
+    types: placeholder as Registry['auth.forgetDevice']['types'],
   },
   'users.names': {
     methods: ["GET","HEAD"],
@@ -85,6 +115,24 @@ const routes = {
     pattern: '/api/v1/users/:id/permissions',
     tokens: [[0,"api"],[0,"v1"],[0,"users"],[1,"id"],[0,"permissions"]],
     types: placeholder as Registry['users.permissions']['types'],
+  },
+  'users.devices': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/users/:id/devices',
+    tokens: [[0,"api"],[0,"v1"],[0,"users"],[1,"id"],[0,"devices"]],
+    types: placeholder as Registry['users.devices']['types'],
+  },
+  'users.forgetDevices': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/users/:id/devices',
+    tokens: [[0,"api"],[0,"v1"],[0,"users"],[1,"id"],[0,"devices"]],
+    types: placeholder as Registry['users.forgetDevices']['types'],
+  },
+  'users.forgetDevice': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/users/:id/devices/:deviceLoginId',
+    tokens: [[0,"api"],[0,"v1"],[0,"users"],[1,"id"],[0,"devices"],[1,"deviceLoginId"]],
+    types: placeholder as Registry['users.forgetDevice']['types'],
   },
   'groups.index': {
     methods: ["GET","HEAD"],

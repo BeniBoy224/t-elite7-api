@@ -9,6 +9,7 @@ import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { Exception } from '@adonisjs/core/exceptions'
 import { audit } from '#services/audit_service'
+import { forgetDevices } from '#controllers/device_logins_controller'
 import {
   accessFor,
   authorize,
@@ -123,6 +124,7 @@ export default class UsersController {
       for (const token of await User.accessTokens.all(user)) {
         await User.accessTokens.delete(user, token.identifier)
       }
+      await forgetDevices(user.id)
     }
 
     await audit(

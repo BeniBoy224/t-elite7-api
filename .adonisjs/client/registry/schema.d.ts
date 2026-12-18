@@ -21,6 +21,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/access_tokens_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'auth.pinLogin': {
+    methods: ["POST"]
+    pattern: '/api/v1/auth/pin-login'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').pinLoginValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').pinLoginValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['pinLogin']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['pinLogin']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['pinLogin']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'health': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/health'
@@ -84,6 +97,58 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/access_tokens_controller').default['changePassword']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/access_tokens_controller').default['changePassword']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/access_tokens_controller').default['changePassword']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'auth.pin': {
+    methods: ["PUT"]
+    pattern: '/api/v1/auth/pin'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').setPinValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').setPinValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['setPin']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['setPin']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['setPin']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'auth.devices': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/auth/devices'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['mine']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['mine']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['mine']>>>
+    }
+  }
+  'auth.remember': {
+    methods: ["POST"]
+    pattern: '/api/v1/auth/devices'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').rememberDeviceValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').rememberDeviceValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['remember']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['remember']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['remember']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'auth.forgetDevice': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/auth/devices/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetMine']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetMine']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetMine']>>>
     }
   }
   'users.names': {
@@ -175,6 +240,45 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setPermissions']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setPermissions']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setPermissions']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'users.devices': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/users/:id/devices'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['ofUser']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['ofUser']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['ofUser']>>>
+    }
+  }
+  'users.forgetDevices': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/users/:id/devices'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetForUser']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetForUser']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetForUser']>>>
+    }
+  }
+  'users.forgetDevice': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/users/:id/devices/:deviceLoginId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; deviceLoginId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetForUser']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetForUser']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetForUser']>>>
     }
   }
   'groups.index': {

@@ -38,6 +38,8 @@ export const updateUserValidator = vine.create({
 export const changePasswordValidator = vine.create({
   currentPassword: vine.string().maxLength(128),
   newPassword: password().confirmed({ confirmationField: 'newPasswordConfirmation' }),
+  /** This PC, so it keeps remembering the person (every other PC forgets them). */
+  deviceId: vine.string().maxLength(64).optional(),
 })
 
 /** A permission name such as "stock.edit" (checked against the list in the controller). */
@@ -61,4 +63,27 @@ export const groupValidator = vine.create({
   permissions: vine.array(permissionName()).maxLength(200),
   /** Optional: replace the group's members with these users. */
   userIds: vine.array(vine.number().withoutDecimals().positive()).maxLength(1000).optional(),
+})
+
+/** A 4-digit PIN for quick sign-in on a PC. */
+const pin = () => vine.string().regex(/^\d{4}$/)
+/** The random id a PC's app makes for itself. */
+const deviceId = () => vine.string().regex(/^[A-Za-z0-9_-]{16,64}$/)
+
+export const setPinValidator = vine.create({
+  pin: pin(),
+  /** Needed to change a PIN that is already set. */
+  password: vine.string().maxLength(128).optional(),
+})
+
+export const rememberDeviceValidator = vine.create({
+  deviceId: deviceId(),
+  deviceName: vine.string().trim().maxLength(200).nullable().optional(),
+})
+
+export const pinLoginValidator = vine.create({
+  userId: vine.number().withoutDecimals().positive(),
+  deviceId: deviceId(),
+  secret: vine.string().maxLength(200),
+  pin: vine.string().maxLength(20),
 })

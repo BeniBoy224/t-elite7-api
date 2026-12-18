@@ -78,6 +78,31 @@ export class CustomerSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class DeviceLoginSchema extends BaseModel {
+  static $columns = ['createdAt', 'deviceId', 'deviceName', 'expiresAt', 'failedPins', 'id', 'lastUsedAt', 'secretHash', 'updatedAt', 'userId'] as const
+  $columns = DeviceLoginSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare deviceName: string | null
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column()
+  declare failedPins: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare lastUsedAt: DateTime | null
+  @column()
+  declare secretHash: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number
+}
+
 export class GroupSchema extends BaseModel {
   static $columns = ['allAccess', 'createdAt', 'description', 'id', 'name', 'permissions', 'updatedAt'] as const
   $columns = GroupSchema.$columns
@@ -414,7 +439,7 @@ export class UserGroupSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'fullName', 'id', 'isActive', 'lastLoginAt', 'password', 'permissionOverrides', 'updatedAt'] as const
+  static $columns = ['createdAt', 'email', 'fullName', 'id', 'isActive', 'lastLoginAt', 'password', 'permissionOverrides', 'pinHash', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -432,6 +457,8 @@ export class UserSchema extends BaseModel {
   declare password: string
   @column()
   declare permissionOverrides: string | null
+  @column()
+  declare pinHash: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

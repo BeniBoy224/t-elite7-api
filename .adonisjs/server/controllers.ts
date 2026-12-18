@@ -8,6 +8,7 @@ export const controllers = {
   Assets: () => import('#controllers/assets_controller'),
   AuditLogs: () => import('#controllers/audit_logs_controller'),
   Customers: () => import('#controllers/customers_controller'),
+  DeviceLogins: () => import('#controllers/device_logins_controller'),
   Exports: () => import('#controllers/exports_controller'),
   Groups: () => import('#controllers/groups_controller'),
   Jobs: () => import('#controllers/jobs_controller'),
