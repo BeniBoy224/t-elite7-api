@@ -4,9 +4,10 @@ import { compose } from '@adonisjs/core/helpers'
 import { withAuthFinder } from '@adonisjs/auth/mixins/lucid'
 import { type AccessToken, DbAccessTokensProvider } from '@adonisjs/auth/access_tokens'
 import env from '#start/env'
-
-export const USER_ROLES = ['admin', 'staff'] as const
-export type UserRole = (typeof USER_ROLES)[number]
+import { column, manyToMany } from '@adonisjs/lucid/orm'
+import type { ManyToMany } from '@adonisjs/lucid/types/relations'
+import Group from '#models/group'
+import { parseOverrides, type Overrides } from '#services/permission_service'
 
 /**
  * Phone app sessions last 3 weeks and every successful sign-in or PIN /
@@ -24,9 +25,16 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
   })
   declare currentAccessToken?: AccessToken
 
-  get isAdmin() {
-    return this.role === 'admin'
-  }
+  /** Individual permission settings on this user: true = allow, false = deny. */
+  @column({
+    prepare: (value: Overrides | null) =>
+      value && Object.keys(value).length ? JSON.stringify(value) : null,
+    consume: (value: string | null) => parseOverrides(value),
+  })
+  declare permissionOverrides: any
+
+  @manyToMany(() => Group, { pivotTable: 'user_groups' })
+  declare groups: ManyToMany<typeof Group>
 
   get initials() {
     const [first, last] = this.fullName ? this.fullName.split(' ') : this.email.split('@')

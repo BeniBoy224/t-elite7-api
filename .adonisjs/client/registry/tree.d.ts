@@ -16,6 +16,16 @@ export interface ApiDefinition {
     store: typeof routes['users.store']
     update: typeof routes['users.update']
     destroy: typeof routes['users.destroy']
+    permissions: typeof routes['users.permissions']
+  }
+  permissions: {
+    catalogue: typeof routes['permissions.catalogue']
+  }
+  groups: {
+    index: typeof routes['groups.index']
+    store: typeof routes['groups.store']
+    update: typeof routes['groups.update']
+    destroy: typeof routes['groups.destroy']
   }
   audit: {
     index: typeof routes['audit.index']

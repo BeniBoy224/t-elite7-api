@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
-import User from '#models/user'
+import { createUser } from '../helpers.js'
 import { DateTime } from 'luxon'
 
 const days = (iso: string) => DateTime.fromISO(iso).diffNow('days').days
@@ -13,7 +13,7 @@ test.group('Auth sessions', (group) => {
     client,
     assert,
   }) => {
-    await User.create({ email: 'a@example.com', password: 'CorrectHorse123', role: 'staff' })
+    await createUser({ email: 'a@example.com', password: 'CorrectHorse123', role: 'staff' })
     const phone = await client
       .post('/api/v1/auth/login')
       .json({ email: 'a@example.com', password: 'CorrectHorse123', client: 'mobile' })
@@ -27,7 +27,7 @@ test.group('Auth sessions', (group) => {
   })
 
   test('unlocking pushes the session end back to 3 weeks', async ({ client, assert }) => {
-    await User.create({ email: 'a@example.com', password: 'CorrectHorse123', role: 'staff' })
+    await createUser({ email: 'a@example.com', password: 'CorrectHorse123', role: 'staff' })
     const login = await client
       .post('/api/v1/auth/login')
       .json({ email: 'a@example.com', password: 'CorrectHorse123', client: 'mobile' })
@@ -46,7 +46,7 @@ test.group('Auth sessions', (group) => {
   })
 
   test('an expired session cannot be renewed', async ({ client }) => {
-    await User.create({ email: 'a@example.com', password: 'CorrectHorse123', role: 'staff' })
+    await createUser({ email: 'a@example.com', password: 'CorrectHorse123', role: 'staff' })
     const login = await client
       .post('/api/v1/auth/login')
       .json({ email: 'a@example.com', password: 'CorrectHorse123', client: 'mobile' })
