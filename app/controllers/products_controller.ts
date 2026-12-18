@@ -15,12 +15,17 @@ import {
   orderValidator,
   receiveValidator,
   listValidator,
+  bulkAddValidator,
 } from '#validators/stock'
 import { changeQuantity, recordUnitEvent } from '#services/stock_service'
 import { audit } from '#services/audit_service'
 import { storeProductImage, readProductImage, deleteProductImage } from '#services/image_service'
 
 const toMinor = (value: number) => Math.round(value * 100)
+
+/** Blank category = no category. */
+const cleanCategory = (value: string | null | undefined) =>
+  value === undefined ? undefined : value?.trim() || null
 
 /** Most pictures one product can have. */
 const MAX_IMAGES = 20
@@ -49,6 +54,7 @@ export default class ProductsController {
       perPage = 50,
       q,
       lowStock,
+      category,
     } = await request.validateUsing(listValidator, {
       data: request.qs(),
     })
@@ -60,8 +66,10 @@ export default class ProductsController {
           .whereILike('name', `%${q}%`)
           .orWhereILike('barcode', `%${q}%`)
           .orWhereILike('supplier', `%${q}%`)
+          .orWhereILike('category', `%${q}%`)
       })
     }
+    if (category) query.whereRaw('LOWER(TRIM(category)) = LOWER(?)', [category])
     if (lowStock) {
       query.whereRaw('quantity + checked_out_quantity <= reorder_level')
     }
@@ -69,12 +77,17 @@ export default class ProductsController {
     return result.serialize()
   }
 
-  /** Totals for the dashboard. */
   /** Suppliers already used on products, for the supplier drop-down. */
   async suppliers() {
     return { data: await distinctNames('products', 'supplier') }
   }
 
+  /** Categories already used on products, for the category drop-down and filter. */
+  async categories() {
+    return { data: await distinctNames('products', 'category') }
+  }
+
+  /** Totals for the dashboard. */
   async summary() {
     const [row] = await db
       .from('products')
@@ -149,6 +162,7 @@ export default class ProductsController {
           name: payload.name,
           description: payload.description ?? null,
           supplier: payload.supplier ?? null,
+          category: cleanCategory(payload.category) ?? null,
           costPrice: toMinor(payload.costPrice),
           customerPrice: toMinor(payload.customerPrice),
           reorderLevel: payload.reorderLevel,
@@ -208,6 +222,128 @@ export default class ProductsController {
     return ctx.response.created({ data: product })
   }
 
+  /**
+   * Bulk add: books in many items at once, to an existing product or to a new
+   * one created here. Each serial number becomes its own tracked unit (e.g. a
+   * box of feeders that each have a serial); `quantity` adds items without
+   * serials. All or nothing: if any serial already exists nothing is added.
+   */
+  async bulkAdd(ctx: HttpContext) {
+    const payload = await ctx.request.validateUsing(bulkAddValidator)
+    const userId = ctx.auth.getUserOrFail().id
+
+    if (payload.product) {
+      await authorize(ctx, 'stock.create', 'You do not have permission to add new products')
+      if (payload.product.costPrice || payload.product.customerPrice) {
+        await authorize(ctx, 'stock.prices', 'You do not have permission to set prices')
+      }
+    } else {
+      await authorize(ctx, 'stock.adjust', 'You do not have permission to add stock')
+    }
+
+    const serials = payload.serials ?? []
+    const quantity = payload.quantity ?? 0
+    if (serials.length === 0 && quantity === 0) {
+      return ctx.response.unprocessableEntity({
+        errors: [{ message: 'Add at least one serial number or a quantity' }],
+      })
+    }
+
+    const seen = new Set<string>()
+    const repeated = new Set<string>()
+    for (const serial of serials) {
+      const key = serial.toLowerCase()
+      if (seen.has(key)) repeated.add(serial)
+      seen.add(key)
+    }
+    if (repeated.size) {
+      return ctx.response.unprocessableEntity({
+        errors: [{ message: `Listed more than once: ${[...repeated].join(', ')}` }],
+        code: 'E_DUPLICATE_SERIAL',
+        duplicates: [...repeated],
+      })
+    }
+    if (serials.length) {
+      const existing = await Unit.query().whereIn('serial_number', serials).select('serial_number')
+      if (existing.length) {
+        const taken = existing.map((u) => u.serialNumber)
+        return ctx.response.unprocessableEntity({
+          errors: [{ message: `Already in the system: ${taken.join(', ')}` }],
+          code: 'E_DUPLICATE_SERIAL',
+          duplicates: taken,
+        })
+      }
+    }
+
+    const notes = payload.notes || 'Bulk add'
+    const actor = { userId, notes }
+    const { product, created } = await db.transaction(async (trx) => {
+      let target: Product
+      let isNew = false
+      if (payload.product) {
+        const p = payload.product
+        target = await Product.create(
+          {
+            barcode: p.barcode,
+            name: p.name,
+            description: p.description ?? null,
+            supplier: p.supplier ?? null,
+            category: cleanCategory(p.category) ?? null,
+            costPrice: toMinor(p.costPrice),
+            customerPrice: toMinor(p.customerPrice),
+            reorderLevel: p.reorderLevel,
+            reorderQuantity: p.reorderQuantity ?? 0,
+            leadTimeDays: p.leadTimeDays,
+            warrantyMonths: p.warrantyMonths ?? null,
+            quantity: 0,
+          },
+          { client: trx }
+        )
+        isNew = true
+      } else {
+        target = await Product.findOrFail(payload.productId, { client: trx })
+      }
+
+      const type = isNew ? 'initial' : 'received'
+      for (const serial of serials) {
+        const unit = await Unit.create(
+          { productId: target.id, serialNumber: serial, status: 'in_stock' },
+          { client: trx }
+        )
+        await changeQuantity(trx, target.id, 1, type, actor, unit.id)
+        await recordUnitEvent(trx, unit, 'created', actor, { toStatus: 'in_stock' })
+      }
+      if (quantity > 0) {
+        await changeQuantity(trx, target.id, quantity, type, actor)
+      }
+      return { product: target, created: isNew }
+    })
+
+    await product.refresh()
+    if (created) {
+      await audit(
+        ctx,
+        'product.created',
+        { type: 'product', id: product.id },
+        { barcode: product.barcode }
+      )
+    }
+    await audit(
+      ctx,
+      'product.bulk_added',
+      { type: 'product', id: product.id },
+      { serials: serials.length, quantity }
+    )
+    const body = {
+      data: product,
+      added: serials.length + quantity,
+      serials: serials.length,
+      quantity,
+      createdProduct: created,
+    }
+    return created ? ctx.response.created(body) : body
+  }
+
   async update(ctx: HttpContext) {
     const product = await Product.findOrFail(ctx.params.id)
     const payload = await ctx.request.validateUsing(updateProductValidator, {
@@ -221,7 +357,9 @@ export default class ProductsController {
     if (priceChanged) {
       await authorize(ctx, 'stock.prices', 'You do not have permission to change prices')
     }
-    product.merge(rest)
+    const { category, ...others } = rest
+    product.merge(others)
+    if (category !== undefined) product.category = cleanCategory(category) ?? null
     if (costPrice !== undefined) product.costPrice = toMinor(costPrice)
     if (customerPrice !== undefined) product.customerPrice = toMinor(customerPrice)
     await product.save()

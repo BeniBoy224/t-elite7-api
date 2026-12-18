@@ -266,10 +266,12 @@ export class ProductImageSchema extends BaseModel {
 }
 
 export class ProductSchema extends BaseModel {
-  static $columns = ['barcode', 'checkedOutQuantity', 'costPrice', 'createdAt', 'customerPrice', 'description', 'expectedAt', 'id', 'imagePath', 'leadTimeDays', 'name', 'onOrderQuantity', 'orderedAt', 'quantity', 'reorderLevel', 'reorderQuantity', 'supplier', 'updatedAt', 'warrantyMonths'] as const
+  static $columns = ['barcode', 'category', 'checkedOutQuantity', 'costPrice', 'createdAt', 'customerPrice', 'description', 'expectedAt', 'id', 'imagePath', 'leadTimeDays', 'name', 'onOrderQuantity', 'orderedAt', 'quantity', 'reorderLevel', 'reorderQuantity', 'supplier', 'updatedAt', 'warrantyMonths'] as const
   $columns = ProductSchema.$columns
   @column()
   declare barcode: string
+  @column()
+  declare category: string | null
   @column()
   declare checkedOutQuantity: number
   @column()

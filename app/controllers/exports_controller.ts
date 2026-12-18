@@ -27,6 +27,7 @@ export default class ExportsController {
     const csv = toCsv(products, [
       { header: 'Barcode', value: (p) => p.barcode },
       { header: 'Name', value: (p) => p.name },
+      { header: 'Category', value: (p) => p.category },
       { header: 'Supplier', value: (p) => p.supplier },
       { header: 'On shelf', value: (p) => p.quantity },
       { header: 'Checked out (not used)', value: (p) => p.checkedOutQuantity },

@@ -134,6 +134,18 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"products"],[0,"suppliers"]],
     types: placeholder as Registry['products.suppliers']['types'],
   },
+  'products.categories': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/products/categories',
+    tokens: [[0,"api"],[0,"v1"],[0,"products"],[0,"categories"]],
+    types: placeholder as Registry['products.categories']['types'],
+  },
+  'products.bulk_add': {
+    methods: ["POST"],
+    pattern: '/api/v1/products/bulk-add',
+    tokens: [[0,"api"],[0,"v1"],[0,"products"],[0,"bulk-add"]],
+    types: placeholder as Registry['products.bulk_add']['types'],
+  },
   'products.summary': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/products/summary',

@@ -120,6 +120,14 @@ router
           .use(can(...PRODUCT_LOOKUP))
           .as('products.suppliers')
         router
+          .get('products/categories', [controllers.Products, 'categories'])
+          .use(can(...PRODUCT_LOOKUP))
+          .as('products.categories')
+        router
+          .post('products/bulk-add', [controllers.Products, 'bulkAdd'])
+          .use(can('stock.create', 'stock.adjust'))
+          .as('products.bulk_add')
+        router
           .get('products/summary', [controllers.Products, 'summary'])
           .use(can('stock.view'))
           .as('products.summary')
