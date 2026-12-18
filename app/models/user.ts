@@ -9,6 +9,12 @@ import type { ManyToMany } from '@adonisjs/lucid/types/relations'
 import Group from '#models/group'
 import { parseOverrides, type Overrides } from '#services/permission_service'
 
+/**
+ * Phone app sessions last 3 weeks and every successful sign-in or PIN /
+ * Face ID unlock pushes the end back to 3 weeks from then.
+ */
+export const MOBILE_SESSION_DAYS = 21
+
 export default class User extends compose(UserSchema, withAuthFinder(hash)) {
   static accessTokens = DbAccessTokensProvider.forModel(User, {
     expiresIn: env.get('TOKEN_EXPIRES_IN') || '12 hours',

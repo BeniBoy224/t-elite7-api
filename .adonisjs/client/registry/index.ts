@@ -32,6 +32,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"logout"]],
     types: placeholder as Registry['auth.logout']['types'],
   },
+  'auth.refresh': {
+    methods: ["POST"],
+    pattern: '/api/v1/auth/refresh',
+    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"refresh"]],
+    types: placeholder as Registry['auth.refresh']['types'],
+  },
   'auth.password': {
     methods: ["PUT"],
     pattern: '/api/v1/auth/password',

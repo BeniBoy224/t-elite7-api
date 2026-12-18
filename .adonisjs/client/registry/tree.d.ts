@@ -6,6 +6,7 @@ export interface ApiDefinition {
     login: typeof routes['auth.login']
     me: typeof routes['auth.me']
     logout: typeof routes['auth.logout']
+    refresh: typeof routes['auth.refresh']
     password: typeof routes['auth.password']
   }
   health: typeof routes['health']
