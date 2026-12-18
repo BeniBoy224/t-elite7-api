@@ -106,6 +106,15 @@ export async function changeQuantity(
  * How many of a product a person has checked out and not used or returned
  * (items without a serial number).
  */
+/** True when at least one serial-numbered unit exists for the product. */
+export async function productHasSerials(
+  client: TransactionClientContract | typeof db,
+  productId: number
+) {
+  const row = await client.from('units').where('product_id', productId).select('id').first()
+  return !!row
+}
+
 export async function outstandingFor(
   trx: TransactionClientContract,
   productId: number,

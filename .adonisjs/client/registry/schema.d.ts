@@ -99,6 +99,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/users_controller').default['names']>>>
     }
   }
+  'permissions.catalogue': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/permissions/catalogue'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['catalogue']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['catalogue']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['catalogue']>>>
+    }
+  }
   'users.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/users'
@@ -151,6 +164,71 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/users_controller').default['destroy']>>>
     }
   }
+  'users.permissions': {
+    methods: ["PUT"]
+    pattern: '/api/v1/users/:id/permissions'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').setUserPermissionsValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').setUserPermissionsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setPermissions']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setPermissions']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setPermissions']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'groups.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/groups'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['index']>>>
+    }
+  }
+  'groups.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/groups'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').groupValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').groupValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'groups.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/groups/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').groupValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').groupValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'groups.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/groups/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['destroy']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['destroy']>>>
+    }
+  }
   'audit.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/audit-logs'
@@ -188,6 +266,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/products_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/products_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/products_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'products.suppliers': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/products/suppliers'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/products_controller').default['suppliers']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/products_controller').default['suppliers']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/products_controller').default['suppliers']>>>
     }
   }
   'products.summary': {
@@ -409,6 +500,32 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['checkIn']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['checkIn']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['checkIn']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'stock.toggle': {
+    methods: ["POST"]
+    pattern: '/api/v1/stock/toggle'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/stock').toggleValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/stock').toggleValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['toggle']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['toggle']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['toggle']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'stock.bulk': {
+    methods: ["POST"]
+    pattern: '/api/v1/stock/bulk'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/stock').bulkCheckValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/stock').bulkCheckValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['bulk']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['bulk']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/stock_controller').default['bulk']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'stock.movements': {
@@ -825,6 +942,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'assets.manufacturers': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/assets/manufacturers'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['manufacturers']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['manufacturers']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['manufacturers']>>>
     }
   }
   'assets.store': {

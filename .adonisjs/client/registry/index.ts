@@ -50,6 +50,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"users"],[0,"names"]],
     types: placeholder as Registry['users.names']['types'],
   },
+  'permissions.catalogue': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/permissions/catalogue',
+    tokens: [[0,"api"],[0,"v1"],[0,"permissions"],[0,"catalogue"]],
+    types: placeholder as Registry['permissions.catalogue']['types'],
+  },
   'users.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/users',
@@ -74,6 +80,36 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"users"],[1,"id"]],
     types: placeholder as Registry['users.destroy']['types'],
   },
+  'users.permissions': {
+    methods: ["PUT"],
+    pattern: '/api/v1/users/:id/permissions',
+    tokens: [[0,"api"],[0,"v1"],[0,"users"],[1,"id"],[0,"permissions"]],
+    types: placeholder as Registry['users.permissions']['types'],
+  },
+  'groups.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/groups',
+    tokens: [[0,"api"],[0,"v1"],[0,"groups"]],
+    types: placeholder as Registry['groups.index']['types'],
+  },
+  'groups.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/groups',
+    tokens: [[0,"api"],[0,"v1"],[0,"groups"]],
+    types: placeholder as Registry['groups.store']['types'],
+  },
+  'groups.update': {
+    methods: ["PUT"],
+    pattern: '/api/v1/groups/:id',
+    tokens: [[0,"api"],[0,"v1"],[0,"groups"],[1,"id"]],
+    types: placeholder as Registry['groups.update']['types'],
+  },
+  'groups.destroy': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/groups/:id',
+    tokens: [[0,"api"],[0,"v1"],[0,"groups"],[1,"id"]],
+    types: placeholder as Registry['groups.destroy']['types'],
+  },
   'audit.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/audit-logs',
@@ -91,6 +127,12 @@ const routes = {
     pattern: '/api/v1/products',
     tokens: [[0,"api"],[0,"v1"],[0,"products"]],
     types: placeholder as Registry['products.index']['types'],
+  },
+  'products.suppliers': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/products/suppliers',
+    tokens: [[0,"api"],[0,"v1"],[0,"products"],[0,"suppliers"]],
+    types: placeholder as Registry['products.suppliers']['types'],
   },
   'products.summary': {
     methods: ["GET","HEAD"],
@@ -193,6 +235,18 @@ const routes = {
     pattern: '/api/v1/stock/check-in',
     tokens: [[0,"api"],[0,"v1"],[0,"stock"],[0,"check-in"]],
     types: placeholder as Registry['stock.check_in']['types'],
+  },
+  'stock.toggle': {
+    methods: ["POST"],
+    pattern: '/api/v1/stock/toggle',
+    tokens: [[0,"api"],[0,"v1"],[0,"stock"],[0,"toggle"]],
+    types: placeholder as Registry['stock.toggle']['types'],
+  },
+  'stock.bulk': {
+    methods: ["POST"],
+    pattern: '/api/v1/stock/bulk',
+    tokens: [[0,"api"],[0,"v1"],[0,"stock"],[0,"bulk"]],
+    types: placeholder as Registry['stock.bulk']['types'],
   },
   'stock.movements': {
     methods: ["GET","HEAD"],
@@ -385,6 +439,12 @@ const routes = {
     pattern: '/api/v1/assets',
     tokens: [[0,"api"],[0,"v1"],[0,"assets"]],
     types: placeholder as Registry['assets.index']['types'],
+  },
+  'assets.manufacturers': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/assets/manufacturers',
+    tokens: [[0,"api"],[0,"v1"],[0,"assets"],[0,"manufacturers"]],
+    types: placeholder as Registry['assets.manufacturers']['types'],
   },
   'assets.store': {
     methods: ["POST"],

@@ -2,6 +2,8 @@ import Product from '#models/product'
 import Unit from '#models/unit'
 import ProductImage from '#models/product_image'
 import StockMovement from '#models/stock_movement'
+import { authorize } from '#services/permission_service'
+import { distinctNames } from '#services/list_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
@@ -14,7 +16,7 @@ import {
   receiveValidator,
   listValidator,
 } from '#validators/stock'
-import { changeQuantity, recordUnitEvent } from '#services/stock_service'
+import { changeQuantity, productHasSerials, recordUnitEvent } from '#services/stock_service'
 import { audit } from '#services/audit_service'
 import { storeProductImage, readProductImage, deleteProductImage } from '#services/image_service'
 
@@ -68,6 +70,11 @@ export default class ProductsController {
   }
 
   /** Totals for the dashboard. */
+  /** Suppliers already used on products, for the supplier drop-down. */
+  async suppliers() {
+    return { data: await distinctNames('products', 'supplier') }
+  }
+
   async summary() {
     const [row] = await db
       .from('products')
@@ -102,6 +109,7 @@ export default class ProductsController {
       data: {
         ...product.serialize(),
         imageIds: await imageIds(product.id),
+        hasSerials: units.length > 0,
         units: units.map((u) => u.serialize()),
       },
     }
@@ -115,7 +123,10 @@ export default class ProductsController {
       .trim()
       .slice(0, 200)
     const product = await Product.findBy('barcode', code)
-    if (product) return { data: { type: 'product', product } }
+    if (product) {
+      const hasSerials = await productHasSerials(db, product.id)
+      return { data: { type: 'product', product: { ...product.serialize(), hasSerials } } }
+    }
 
     const unit = await Unit.query()
       .where('serial_number', code)
@@ -131,6 +142,9 @@ export default class ProductsController {
   async store(ctx: HttpContext) {
     const payload = await ctx.request.validateUsing(createProductValidator)
     const userId = ctx.auth.getUserOrFail().id
+    if (payload.costPrice || payload.customerPrice) {
+      await authorize(ctx, 'stock.prices', 'You do not have permission to set prices')
+    }
 
     const product = await db.transaction(async (trx) => {
       const created = await Product.create(
@@ -205,6 +219,12 @@ export default class ProductsController {
     })
 
     const { costPrice, customerPrice, ...rest } = payload
+    const priceChanged =
+      (costPrice !== undefined && toMinor(costPrice) !== product.costPrice) ||
+      (customerPrice !== undefined && toMinor(customerPrice) !== product.customerPrice)
+    if (priceChanged) {
+      await authorize(ctx, 'stock.prices', 'You do not have permission to change prices')
+    }
     product.merge(rest)
     if (costPrice !== undefined) product.costPrice = toMinor(costPrice)
     if (customerPrice !== undefined) product.customerPrice = toMinor(customerPrice)

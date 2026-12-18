@@ -16,6 +16,16 @@ export interface ApiDefinition {
     store: typeof routes['users.store']
     update: typeof routes['users.update']
     destroy: typeof routes['users.destroy']
+    permissions: typeof routes['users.permissions']
+  }
+  permissions: {
+    catalogue: typeof routes['permissions.catalogue']
+  }
+  groups: {
+    index: typeof routes['groups.index']
+    store: typeof routes['groups.store']
+    update: typeof routes['groups.update']
+    destroy: typeof routes['groups.destroy']
   }
   audit: {
     index: typeof routes['audit.index']
@@ -23,6 +33,7 @@ export interface ApiDefinition {
   scan: typeof routes['scan']
   products: {
     index: typeof routes['products.index']
+    suppliers: typeof routes['products.suppliers']
     summary: typeof routes['products.summary']
     store: typeof routes['products.store']
     show: typeof routes['products.show']
@@ -45,6 +56,8 @@ export interface ApiDefinition {
   stock: {
     checkOut: typeof routes['stock.check_out']
     checkIn: typeof routes['stock.check_in']
+    toggle: typeof routes['stock.toggle']
+    bulk: typeof routes['stock.bulk']
     movements: typeof routes['stock.movements']
     checkedOut: typeof routes['stock.checked_out']
   }
@@ -91,6 +104,7 @@ export interface ApiDefinition {
   }
   assets: {
     index: typeof routes['assets.index']
+    manufacturers: typeof routes['assets.manufacturers']
     store: typeof routes['assets.store']
     show: typeof routes['assets.show']
     update: typeof routes['assets.update']
