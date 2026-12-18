@@ -236,6 +236,18 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"stock"],[0,"check-in"]],
     types: placeholder as Registry['stock.check_in']['types'],
   },
+  'stock.toggle': {
+    methods: ["POST"],
+    pattern: '/api/v1/stock/toggle',
+    tokens: [[0,"api"],[0,"v1"],[0,"stock"],[0,"toggle"]],
+    types: placeholder as Registry['stock.toggle']['types'],
+  },
+  'stock.bulk': {
+    methods: ["POST"],
+    pattern: '/api/v1/stock/bulk',
+    tokens: [[0,"api"],[0,"v1"],[0,"stock"],[0,"bulk"]],
+    types: placeholder as Registry['stock.bulk']['types'],
+  },
   'stock.movements': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/stock/movements',
