@@ -30,6 +30,7 @@ router
         // Account
         router.get('auth/me', [controllers.AccessTokens, 'show']).as('auth.me')
         router.post('auth/logout', [controllers.AccessTokens, 'destroy']).as('auth.logout')
+        router.post('auth/refresh', [controllers.AccessTokens, 'refresh']).as('auth.refresh')
         router
           .put('auth/password', [controllers.AccessTokens, 'changePassword'])
           .as('auth.password')

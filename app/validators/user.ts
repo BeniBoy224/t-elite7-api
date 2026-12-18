@@ -18,6 +18,8 @@ export const password = () =>
 export const loginValidator = vine.create({
   email: email(),
   password: vine.string().maxLength(128),
+  /** The phone app sends 'mobile' to get a 3-week sliding session. */
+  client: vine.enum(['mobile', 'desktop'] as const).optional(),
 })
 
 export const createUserValidator = vine.create({

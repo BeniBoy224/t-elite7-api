@@ -1,4 +1,5 @@
-import User from '#models/user'
+import User, { MOBILE_SESSION_DAYS } from '#models/user'
+import db from '@adonisjs/lucid/services/db'
 import { loginValidator, changePasswordValidator } from '#validators/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import limiter from '@adonisjs/limiter/services/main'
@@ -28,7 +29,7 @@ function publicUser(user: User) {
 export default class AccessTokensController {
   async store(ctx: HttpContext) {
     const { request, response } = ctx
-    const { email, password } = await request.validateUsing(loginValidator)
+    const { email, password, client } = await request.validateUsing(loginValidator)
     const key = `login_${email}_${request.ip()}`
     const throttle = loginLimiter()
 
@@ -63,6 +64,8 @@ export default class AccessTokensController {
     await user.save()
     const token = await User.accessTokens.create(user, ['*'], {
       name: request.header('user-agent')?.slice(0, 200),
+      // Phone sessions slide: 3 weeks now, renewed on every unlock (see refresh).
+      ...(client === 'mobile' ? { expiresIn: `${MOBILE_SESSION_DAYS} days` } : {}),
     })
     await audit({ auth: { user }, request }, 'auth.login', { type: 'user', id: user.id })
 
@@ -73,6 +76,29 @@ export default class AccessTokensController {
         expiresAt: token.expiresAt,
       },
     }
+  }
+
+  /**
+   * Called by the phone app after a successful PIN or Face ID unlock: pushes
+   * the current token's expiry back to 3 weeks from now. An expired token
+   * never gets here (the auth middleware rejects it), so the person has to
+   * sign in with their password again.
+   */
+  async refresh(ctx: HttpContext) {
+    const user = ctx.auth.getUserOrFail()
+    const tokenId = user.currentAccessToken?.identifier
+    const now = DateTime.utc()
+    const expiresAt = now.plus({ days: MOBILE_SESSION_DAYS })
+    if (tokenId !== undefined) {
+      await db
+        .from('auth_access_tokens')
+        .where('id', Number(tokenId))
+        .update({ expires_at: expiresAt.toJSDate(), updated_at: now.toJSDate() })
+    }
+    user.lastLoginAt = now
+    await user.save()
+    await audit(ctx, 'auth.unlock', { type: 'user', id: user.id })
+    return { data: { user: publicUser(user), expiresAt: expiresAt.toISO() } }
   }
 
   async show({ auth }: HttpContext) {
