@@ -128,6 +128,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"products"]],
     types: placeholder as Registry['products.index']['types'],
   },
+  'products.suppliers': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/products/suppliers',
+    tokens: [[0,"api"],[0,"v1"],[0,"products"],[0,"suppliers"]],
+    types: placeholder as Registry['products.suppliers']['types'],
+  },
   'products.summary': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/products/summary',
@@ -421,6 +427,12 @@ const routes = {
     pattern: '/api/v1/assets',
     tokens: [[0,"api"],[0,"v1"],[0,"assets"]],
     types: placeholder as Registry['assets.index']['types'],
+  },
+  'assets.manufacturers': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/assets/manufacturers',
+    tokens: [[0,"api"],[0,"v1"],[0,"assets"],[0,"manufacturers"]],
+    types: placeholder as Registry['assets.manufacturers']['types'],
   },
   'assets.store': {
     methods: ["POST"],

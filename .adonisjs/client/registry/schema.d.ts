@@ -268,6 +268,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/products_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'products.suppliers': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/products/suppliers'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/products_controller').default['suppliers']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/products_controller').default['suppliers']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/products_controller').default['suppliers']>>>
+    }
+  }
   'products.summary': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/products/summary'
@@ -903,6 +916,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'assets.manufacturers': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/assets/manufacturers'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['manufacturers']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['manufacturers']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/assets_controller').default['manufacturers']>>>
     }
   }
   'assets.store': {

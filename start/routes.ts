@@ -116,6 +116,10 @@ router
           .use(can(...PRODUCT_LOOKUP))
           .as('products.index')
         router
+          .get('products/suppliers', [controllers.Products, 'suppliers'])
+          .use(can(...PRODUCT_LOOKUP))
+          .as('products.suppliers')
+        router
           .get('products/summary', [controllers.Products, 'summary'])
           .use(can('stock.view'))
           .as('products.summary')
@@ -316,6 +320,10 @@ router
           .get('assets', [controllers.Assets, 'index'])
           .use(can(...ASSET_LOOKUP))
           .as('assets.index')
+        router
+          .get('assets/manufacturers', [controllers.Assets, 'manufacturers'])
+          .use(can(...ASSET_LOOKUP))
+          .as('assets.manufacturers')
         router
           .post('assets', [controllers.Assets, 'store'])
           .use(can('assets.create'))

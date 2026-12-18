@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
-import { createUser } from '../helpers.js'
+import { createUser, tokenFor } from '../helpers.js'
 
 async function login(client: any, email: string, password: string) {
   const response = await client.post('/api/v1/auth/login').json({ email, password })
@@ -156,5 +156,63 @@ test.group('Elite7 API', (group) => {
     const last = await client.delete(`/api/v1/products/${id}/images/${ids[1]}`).bearerToken(token)
     assert.deepEqual((last.body() as any).data.imageIds, [])
     assert.isFalse((last.body() as any).data.hasImage)
+  })
+})
+
+test.group('Pick lists', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  test('suppliers and manufacturers list each name once, sorted', async ({ client, assert }) => {
+    const user = await createUser({
+      email: 'lists@example.com',
+      password: 'CorrectHorse123',
+      role: 'staff',
+    })
+    const token = await tokenFor(user)
+    const product = (barcode: string, supplier: string | null) =>
+      client.post('/api/v1/products').bearerToken(token).json({
+        barcode,
+        name: barcode,
+        supplier,
+        quantity: 0,
+        costPrice: 1,
+        customerPrice: 2,
+        reorderLevel: 0,
+        leadTimeDays: 7,
+      })
+    for (const [code, supplier] of [
+      ['P1', 'RS Components'],
+      ['P2', 'farnell'],
+      ['P3', 'rs components '],
+      ['P4', null],
+      ['P5', '  '],
+    ] as const) {
+      const created = await product(code, supplier)
+      created.assertStatus(201)
+    }
+    const suppliers = await client.get('/api/v1/products/suppliers').bearerToken(token)
+    suppliers.assertStatus(200)
+    assert.deepEqual((suppliers.body() as any).data, ['farnell', 'RS Components'])
+
+    const customer = await client
+      .post('/api/v1/customers')
+      .bearerToken(token)
+      .json({ name: 'Acme' })
+    customer.assertStatus(201)
+    const customerId = (customer.body() as any).data.id
+    for (const [name, manufacturer] of [
+      ['M1', 'Siemens'],
+      ['M2', 'ABB'],
+      ['M3', 'siemens'],
+    ]) {
+      const created = await client
+        .post('/api/v1/assets')
+        .bearerToken(token)
+        .json({ name, manufacturer, customerId })
+      created.assertStatus(201)
+    }
+    const makers = await client.get('/api/v1/assets/manufacturers').bearerToken(token)
+    makers.assertStatus(200)
+    assert.deepEqual((makers.body() as any).data, ['ABB', 'Siemens'])
   })
 })
