@@ -60,6 +60,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/access_tokens_controller').default['destroy']>>>
     }
   }
+  'auth.refresh': {
+    methods: ["POST"]
+    pattern: '/api/v1/auth/refresh'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/access_tokens_controller').default['refresh']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/access_tokens_controller').default['refresh']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/access_tokens_controller').default['refresh']>>>
+    }
+  }
   'auth.password': {
     methods: ["PUT"]
     pattern: '/api/v1/auth/password'
@@ -84,6 +97,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/users_controller').default['names']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/users_controller').default['names']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/users_controller').default['names']>>>
+    }
+  }
+  'permissions.catalogue': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/permissions/catalogue'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['catalogue']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['catalogue']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['catalogue']>>>
     }
   }
   'users.index': {
@@ -136,6 +162,71 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/users_controller').default['destroy']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/users_controller').default['destroy']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/users_controller').default['destroy']>>>
+    }
+  }
+  'users.permissions': {
+    methods: ["PUT"]
+    pattern: '/api/v1/users/:id/permissions'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').setUserPermissionsValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').setUserPermissionsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setPermissions']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setPermissions']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setPermissions']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'groups.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/groups'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['index']>>>
+    }
+  }
+  'groups.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/groups'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').groupValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').groupValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'groups.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/groups/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').groupValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').groupValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'groups.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/groups/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['destroy']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/groups_controller').default['destroy']>>>
     }
   }
   'audit.index': {
@@ -747,19 +838,6 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['removePart']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['removePart']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['removePart']>>>
-    }
-  }
-  'jobs.parts.update': {
-    methods: ["PUT"]
-    pattern: '/api/v1/jobs/:id/parts/:partId'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/job').jobPartUpdateValidator)>>
-      paramsTuple: [ParamValue, ParamValue]
-      params: { id: ParamValue; partId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/job').jobPartUpdateValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['updatePart']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['updatePart']>>> | { status: 422; response: { errors: SimpleError[] } }
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['updatePart']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'jobs.sheet': {

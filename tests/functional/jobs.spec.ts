@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
-import User from '#models/user'
+import { createUser } from '../helpers.js'
 import Customer from '#models/customer'
 
 const PNG =
@@ -18,8 +18,8 @@ test.group('Jobs', (group) => {
     client,
     assert,
   }) => {
-    await User.create({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
-    const engineer = await User.create({
+    await createUser({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
+    const engineer = await createUser({
       email: 'e@example.com',
       password: 'CorrectHorse123',
       role: 'staff',
@@ -167,8 +167,8 @@ test.group('Jobs', (group) => {
     client,
     assert,
   }) => {
-    await User.create({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
-    await User.create({
+    await createUser({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
+    await createUser({
       email: 'e@example.com',
       password: 'CorrectHorse123',
       role: 'staff',

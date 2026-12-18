@@ -32,6 +32,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"logout"]],
     types: placeholder as Registry['auth.logout']['types'],
   },
+  'auth.refresh': {
+    methods: ["POST"],
+    pattern: '/api/v1/auth/refresh',
+    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"refresh"]],
+    types: placeholder as Registry['auth.refresh']['types'],
+  },
   'auth.password': {
     methods: ["PUT"],
     pattern: '/api/v1/auth/password',
@@ -43,6 +49,12 @@ const routes = {
     pattern: '/api/v1/users/names',
     tokens: [[0,"api"],[0,"v1"],[0,"users"],[0,"names"]],
     types: placeholder as Registry['users.names']['types'],
+  },
+  'permissions.catalogue': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/permissions/catalogue',
+    tokens: [[0,"api"],[0,"v1"],[0,"permissions"],[0,"catalogue"]],
+    types: placeholder as Registry['permissions.catalogue']['types'],
   },
   'users.index': {
     methods: ["GET","HEAD"],
@@ -67,6 +79,36 @@ const routes = {
     pattern: '/api/v1/users/:id',
     tokens: [[0,"api"],[0,"v1"],[0,"users"],[1,"id"]],
     types: placeholder as Registry['users.destroy']['types'],
+  },
+  'users.permissions': {
+    methods: ["PUT"],
+    pattern: '/api/v1/users/:id/permissions',
+    tokens: [[0,"api"],[0,"v1"],[0,"users"],[1,"id"],[0,"permissions"]],
+    types: placeholder as Registry['users.permissions']['types'],
+  },
+  'groups.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/groups',
+    tokens: [[0,"api"],[0,"v1"],[0,"groups"]],
+    types: placeholder as Registry['groups.index']['types'],
+  },
+  'groups.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/groups',
+    tokens: [[0,"api"],[0,"v1"],[0,"groups"]],
+    types: placeholder as Registry['groups.store']['types'],
+  },
+  'groups.update': {
+    methods: ["PUT"],
+    pattern: '/api/v1/groups/:id',
+    tokens: [[0,"api"],[0,"v1"],[0,"groups"],[1,"id"]],
+    types: placeholder as Registry['groups.update']['types'],
+  },
+  'groups.destroy': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/groups/:id',
+    tokens: [[0,"api"],[0,"v1"],[0,"groups"],[1,"id"]],
+    types: placeholder as Registry['groups.destroy']['types'],
   },
   'audit.index': {
     methods: ["GET","HEAD"],
@@ -349,12 +391,6 @@ const routes = {
     pattern: '/api/v1/jobs/:id/parts/:partId',
     tokens: [[0,"api"],[0,"v1"],[0,"jobs"],[1,"id"],[0,"parts"],[1,"partId"]],
     types: placeholder as Registry['jobs.parts.destroy']['types'],
-  },
-  'jobs.parts.update': {
-    methods: ["PUT"],
-    pattern: '/api/v1/jobs/:id/parts/:partId',
-    tokens: [[0,"api"],[0,"v1"],[0,"jobs"],[1,"id"],[0,"parts"],[1,"partId"]],
-    types: placeholder as Registry['jobs.parts.update']['types'],
   },
   'jobs.sheet': {
     methods: ["PUT"],

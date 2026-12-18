@@ -21,9 +21,9 @@ AdonisJS 7 + PostgreSQL. Node.js 24 or newer is required.
    ```powershell
    node ace migration:run
    ```
-5. Create the first administrator (you will be asked for the password):
+5. Create the first user, in the Owner group (you will be asked for the password):
    ```powershell
-   node ace user:create --email=you@yourcompany.com --name="Your Name" --role=admin
+   node ace user:create --email=you@yourcompany.com --name="Your Name" --group=Owner
    ```
    Further users can be added from the Users screen in the desktop app.
 6. Start it:
@@ -42,7 +42,8 @@ node ace test
 ## Security features
 
 - **Authentication on every route** apart from `POST /api/v1/auth/login`. Opaque bearer tokens are stored hashed in the database and expire (`TOKEN_EXPIRES_IN`, default 12 hours). Signing out deletes the token.
-- **No public sign-up.** Only admins create accounts. Roles: `admin` and `staff`. Admin only: users, audit log, deleting products, units and customers.
+- **No public sign-up.** Only users with the "Users: Add" permission create accounts.
+- **Permissions on every route.** Each section (stock, check in/out, tracker, customers, assets, jobs, maintenance, reports, exports, users, groups, audit log) has its own permissions such as `stock.view`, `stock.edit`, `stock.prices`, `stock.delete`. The full list is in `app/services/permission_service.ts` (also `GET permissions/catalogue`). Users get permissions from their **groups** (a user can be in several; they get everything those groups give) plus **individual settings** that allow or deny one permission for that user. Groups marked *full access* can do everything. Default groups: Owner and Admin (full access), Sales, Engineer and Staff (what the old staff role could do). The API refuses any change that would leave no active user in a full access group, so nobody gets locked out.
 - **Passwords** hashed with scrypt. Minimum 12 characters with a letter and a number.
 - **Brute force protection:** 5 failed logins for an email from one IP locks that pair out for 15 minutes, plus 20 login attempts per minute per IP.
 - **Rate limiting** on everything: 600 requests a minute per IP before the token is checked, 300 a minute per signed-in user, 10 CSV exports a minute per user. Limits are stored in Postgres so they survive restarts.
@@ -70,12 +71,15 @@ All routes are under `/api/v1` and return JSON. Send `Authorization: Bearer <tok
 | GET | `auth/me` | Signed-in user |
 | POST | `auth/logout` | Revokes the token |
 | PUT | `auth/password` | `{ currentPassword, newPassword, newPasswordConfirmation }` |
-| GET/POST | `users`, PUT/DELETE `users/:id` | Admin only |
-| GET | `audit-logs` | Admin only |
+| GET/POST | `users`, PUT/DELETE `users/:id` | users.view / create / edit / delete |
+| PUT | `users/:id/permissions` | Set a user's groups and individual settings `{ groupIds, overrides: { "stock.delete": true, "stock.prices": false } }` (users.permissions) |
+| GET/POST | `groups`, PUT/DELETE `groups/:id` | Permission groups `{ name, description, allAccess, permissions: [...], userIds? }` |
+| GET | `permissions/catalogue` | Every section and permission, for drawing the tick boxes |
+| GET | `audit-logs` | audit.view |
 | GET | `scan/:code` | Finds a product barcode or unit serial |
 | GET/POST | `products` | `?q=&lowStock=true&page=&perPage=` |
 | GET | `products/summary` | Totals for the dashboard |
-| GET/PUT/DELETE | `products/:id` | Delete is admin only |
+| GET/PUT/DELETE | `products/:id` | Delete needs stock.delete |
 | POST | `products/:id/adjust` | Stock take `{ quantity, notes }` |
 | POST | `products/:id/order` | Mark as ordered `{ quantity, leadTimeDays? }` |
 | POST | `products/:id/receive` | Book in a delivery `{ quantity }` |
@@ -97,7 +101,7 @@ All routes are under `/api/v1` and return JSON. Send `Authorization: Bearer <tok
 | POST | `customers/:id/machines`, PUT/DELETE `customers/:id/machines/:machineId` | |
 | GET | `jobs/meta` | Service sheet questions and job types (both apps build the sheet from this) |
 | GET/POST | `jobs` | `?q=&status=open\|in_progress\|completed\|active&jobType=&customerId=&userId=` / `{ title, jobType: service\|fix\|new_install, customerId, machineId?, description?, scheduledFor?, userIds[] }` |
-| GET/PUT/DELETE | `jobs/:id` | Delete is admin only and needs the parts removed first |
+| GET/PUT/DELETE | `jobs/:id` | Delete (jobs.delete) needs the parts removed first |
 | POST | `jobs/:id/parts` | `{ barcode \| serialNumber \| productId, quantity? }`, takes it out of stock |
 | DELETE | `jobs/:id/parts/:partId` | Puts the stock back |
 | PUT | `jobs/:id/sheet` | `{ answers, signature? (PNG data URL), signedByName?, complete? }` |
@@ -105,9 +109,9 @@ All routes are under `/api/v1` and return JSON. Send `Authorization: Bearer <tok
 | POST | `jobs/:id/complete` | Needs a finished, signed sheet. Locks the job |
 | POST | `jobs/:id/reopen` | Admin only |
 | GET/POST | `assets` | Asset register (all customer machines) `?q=&customerId=&status=active\|out_of_service\|retired` / `{ customerId, name, manufacturer?, model?, serialNumber?, assetTag?, location?, installDate?, warrantyExpires?, status?, notes? }` |
-| GET/PUT/DELETE | `assets/:id` | GET has the full service history (jobs, people, parts, signed sheets), fitted items and plans. Delete is admin only |
+| GET/PUT/DELETE | `assets/:id` | GET has the full service history (jobs, people, parts, signed sheets), fitted items and plans. Delete needs assets.delete |
 | GET/POST | `maintenance` | Planned maintenance plans `?show=active\|paused\|all&q=&customerId=&machineId=` / `{ machineId, title, jobType?, intervalValue, intervalUnit: day\|week\|month\|year, nextDue, leadDays?, userIds[], description?, isActive? }` |
-| GET/PUT/DELETE | `maintenance/:id` | Delete is admin only (jobs it made are kept) |
+| GET/PUT/DELETE | `maintenance/:id` | Delete needs maintenance.delete (jobs it made are kept) |
 | POST | `maintenance/:id/generate` | Make the next visit's job now |
 | POST | `maintenance/run` | Make every job that is due soon now (the API also does this every hour) |
 | GET | `maintenance/upcoming?days=90` | Visits coming up, for a forecast |

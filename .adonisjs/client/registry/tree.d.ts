@@ -6,6 +6,7 @@ export interface ApiDefinition {
     login: typeof routes['auth.login']
     me: typeof routes['auth.me']
     logout: typeof routes['auth.logout']
+    refresh: typeof routes['auth.refresh']
     password: typeof routes['auth.password']
   }
   health: typeof routes['health']
@@ -15,6 +16,16 @@ export interface ApiDefinition {
     store: typeof routes['users.store']
     update: typeof routes['users.update']
     destroy: typeof routes['users.destroy']
+    permissions: typeof routes['users.permissions']
+  }
+  permissions: {
+    catalogue: typeof routes['permissions.catalogue']
+  }
+  groups: {
+    index: typeof routes['groups.index']
+    store: typeof routes['groups.store']
+    update: typeof routes['groups.update']
+    destroy: typeof routes['groups.destroy']
   }
   audit: {
     index: typeof routes['audit.index']
@@ -82,7 +93,6 @@ export interface ApiDefinition {
     parts: {
       store: typeof routes['jobs.parts.store']
       destroy: typeof routes['jobs.parts.destroy']
-      update: typeof routes['jobs.parts.update']
     }
     sheet: typeof routes['jobs.sheet']
     signature: typeof routes['jobs.signature']

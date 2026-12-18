@@ -8,12 +8,19 @@ export type ScannedRoutes = {
     'health': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
+    'auth.refresh': { paramsTuple?: []; params?: {} }
     'auth.password': { paramsTuple?: []; params?: {} }
     'users.names': { paramsTuple?: []; params?: {} }
+    'permissions.catalogue': { paramsTuple?: []; params?: {} }
     'users.index': { paramsTuple?: []; params?: {} }
     'users.store': { paramsTuple?: []; params?: {} }
     'users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.permissions': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'groups.index': { paramsTuple?: []; params?: {} }
+    'groups.store': { paramsTuple?: []; params?: {} }
+    'groups.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'groups.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'audit.index': { paramsTuple?: []; params?: {} }
     'scan': { paramsTuple: [ParamValue]; params: {'code': ParamValue} }
     'products.index': { paramsTuple?: []; params?: {} }
@@ -61,7 +68,6 @@ export type ScannedRoutes = {
     'jobs.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.parts.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.parts.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'partId': ParamValue} }
-    'jobs.parts.update': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'partId': ParamValue} }
     'jobs.sheet': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.signature': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'jobs.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -93,7 +99,9 @@ export type ScannedRoutes = {
   POST: {
     'auth.login': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
+    'auth.refresh': { paramsTuple?: []; params?: {} }
     'users.store': { paramsTuple?: []; params?: {} }
+    'groups.store': { paramsTuple?: []; params?: {} }
     'products.store': { paramsTuple?: []; params?: {} }
     'products.adjust': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.order': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -121,7 +129,9 @@ export type ScannedRoutes = {
     'health': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'users.names': { paramsTuple?: []; params?: {} }
+    'permissions.catalogue': { paramsTuple?: []; params?: {} }
     'users.index': { paramsTuple?: []; params?: {} }
+    'groups.index': { paramsTuple?: []; params?: {} }
     'audit.index': { paramsTuple?: []; params?: {} }
     'scan': { paramsTuple: [ParamValue]; params: {'code': ParamValue} }
     'products.index': { paramsTuple?: []; params?: {} }
@@ -162,7 +172,9 @@ export type ScannedRoutes = {
     'health': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'users.names': { paramsTuple?: []; params?: {} }
+    'permissions.catalogue': { paramsTuple?: []; params?: {} }
     'users.index': { paramsTuple?: []; params?: {} }
+    'groups.index': { paramsTuple?: []; params?: {} }
     'audit.index': { paramsTuple?: []; params?: {} }
     'scan': { paramsTuple: [ParamValue]; params: {'code': ParamValue} }
     'products.index': { paramsTuple?: []; params?: {} }
@@ -202,17 +214,19 @@ export type ScannedRoutes = {
   PUT: {
     'auth.password': { paramsTuple?: []; params?: {} }
     'users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'users.permissions': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'groups.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.machines.update': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'machineId': ParamValue} }
     'jobs.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'jobs.parts.update': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'partId': ParamValue} }
     'jobs.sheet': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'assets.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'maintenance.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
     'users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'groups.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.image.delete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.images.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'imageId': ParamValue} }
