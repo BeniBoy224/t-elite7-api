@@ -277,13 +277,5 @@ test.group('Jobs', (group) => {
     assert.equal(record.partsUnderWarranty, 1)
     assert.equal(record.fittedParts[0].productName, 'Drive belt')
     assert.equal(record.fittedParts[0].warrantyExpires, part.warrantyExpires)
-
-    // The warranty can be changed afterwards.
-    const changed = await client
-      .put(`/api/v1/jobs/${jobId}/parts/${part.id}`)
-      .bearerToken(token)
-      .json({ warrantyMonths: null })
-    changed.assertStatus(200)
-    assert.isNull((changed.body() as any).data.parts[0].warrantyExpires)
   })
 })

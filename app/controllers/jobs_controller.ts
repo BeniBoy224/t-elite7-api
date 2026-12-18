@@ -14,7 +14,6 @@ import {
   updateJobValidator,
   jobListValidator,
   jobPartValidator,
-  jobPartUpdateValidator,
   jobSheetValidator,
 } from '#validators/job'
 import {
@@ -382,8 +381,8 @@ export default class JobsController {
           serialNumber: unit?.serialNumber ?? null,
           quantity: unit ? 1 : (payload.quantity ?? 1),
           personName: fromPerson,
-          warrantyMonths:
-            payload.warrantyMonths !== undefined ? payload.warrantyMonths : product.warrantyMonths,
+          // Shown on the job; taken again from the product when the part is used.
+          warrantyMonths: product.warrantyMonths,
           addedBy: me.id,
         },
         { client: trx }
@@ -435,27 +434,6 @@ export default class JobsController {
       'job.part_removed',
       { type: 'job', id: job.id },
       { productId: part.productId, quantity: part.quantity, serial: part.serialNumber }
-    )
-    return { data: present(await loadJob(job.id), true) }
-  }
-
-  /** Changes a part's warranty (allowed on completed jobs too). */
-  async updatePart(ctx: HttpContext) {
-    const job = await Job.findOrFail(ctx.params.id)
-    const part = await JobPart.query()
-      .where('job_id', job.id)
-      .where('id', ctx.params.partId)
-      .firstOrFail()
-    const { warrantyMonths } = await ctx.request.validateUsing(jobPartUpdateValidator)
-    part.warrantyMonths = warrantyMonths
-    part.warrantyExpires =
-      part.usedAt && warrantyMonths ? warrantyEnd(part.usedAt, warrantyMonths) : null
-    await part.save()
-    await audit(
-      ctx,
-      'job.part_warranty',
-      { type: 'job', id: job.id },
-      { partId: part.id, warrantyMonths }
     )
     return { data: present(await loadJob(job.id), true) }
   }
@@ -570,6 +548,12 @@ export default class JobsController {
             null,
             -fromPerson
           )
+        }
+        // The warranty is set on the product; its countdown starts now, when
+        // the part is installed.
+        if (part.productId) {
+          const product = await Product.find(part.productId, { client: trx })
+          if (product) part.warrantyMonths = product.warrantyMonths
         }
         part.usedAt = now
         part.warrantyExpires = part.warrantyMonths ? warrantyEnd(now, part.warrantyMonths) : null
