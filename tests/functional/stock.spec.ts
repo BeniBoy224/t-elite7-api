@@ -315,5 +315,37 @@ test.group('Pick lists', (group) => {
     assert.equal(screws.body().data.product.quantity, 44)
     assert.equal(screws.body().data.product.checkedOutQuantity, 6)
     assert.isFalse(screws.body().data.product.hasSerials)
+
+    // Checking out to a job puts the items on the job as Jo's parts.
+    const customer = await client
+      .post('/api/v1/customers')
+      .bearerToken(token)
+      .json({ name: 'Acme' })
+    const job = await client
+      .post('/api/v1/jobs')
+      .bearerToken(token)
+      .json({ title: 'Feeder swap', jobType: 'fix', customerId: customer.body().data.id })
+    const jobId = job.body().data.id
+    const toJob = await client
+      .post('/api/v1/stock/bulk')
+      .bearerToken(token)
+      .json({
+        personName: 'Jo',
+        jobId,
+        items: [{ serialNumber: 'F-1' }, { barcode: 'SCREW', quantity: 3, action: 'check_out' }],
+      })
+    toJob.assertStatus(200)
+    assert.equal(toJob.body().data.job.id, jobId)
+    const onJob = await client.get(`/api/v1/jobs/${jobId}`).bearerToken(token)
+    const parts = onJob.body().data.parts
+    assert.lengthOf(parts, 2)
+    assert.deepEqual(
+      parts.map((p: any) => [p.serialNumber, p.quantity, p.personName]).sort(),
+      [
+        ['F-1', 1, 'Jo'],
+        [null, 3, 'Jo'],
+      ].sort()
+    )
+    assert.equal(onJob.body().data.status, 'in_progress')
   })
 })
