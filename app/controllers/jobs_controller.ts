@@ -51,9 +51,20 @@ export function presentPart(p: JobPart) {
   }
 }
 
+/** Every machine on the job, first one first (falls back to the old single machine). */
+function jobMachines(job: Job) {
+  const list = (job.machines ?? []).map((m) => ({ id: m.id, name: m.name }))
+  if (!list.length && job.machine) list.push({ id: job.machine.id, name: job.machine.name })
+  return list
+}
+
+/** Preloads the machines on a job, in the order they were chosen. */
+export const preloadMachines = (q: any) => q.orderBy('job_machines.position')
+
 /** The job as the apps see it: people as {id, name}, never emails. */
 function present(job: Job, full = false) {
   const people = (job.people ?? []).map((u) => ({ id: u.id, name: nameOf(u) }))
+  const machines = jobMachines(job)
   const base = {
     id: job.id,
     reference: `JOB-${String(job.id).padStart(4, '0')}`,
@@ -63,10 +74,13 @@ function present(job: Job, full = false) {
     customerId: job.customerId,
     customerName: job.customer?.name ?? job.customerName,
     machineId: job.machineId,
-    machineName: job.machine?.name ?? null,
+    machineName: machines.length ? machines.map((m) => m.name).join(', ') : null,
+    machines,
     planId: job.planId,
     description: job.description,
+    notes: job.notes,
     scheduledFor: job.scheduledFor?.toISODate() ?? null,
+    scheduledUntil: job.scheduledUntil?.toISODate() ?? null,
     people,
     partsCount: job.$extras.parts_count !== undefined ? Number(job.$extras.parts_count) : undefined,
     sheetCompletedAt: job.sheetCompletedAt,
@@ -97,6 +111,7 @@ async function loadJob(id: number | string) {
     .preload('people')
     .preload('customer', (c) => c.select('id', 'name'))
     .preload('machine', (m) => m.select('id', 'name', 'customer_id'))
+    .preload('machines', preloadMachines)
     .preload('parts', (p) => p.preload('adder').orderBy('created_at'))
     .preload('completer')
     .preload('creator')
@@ -114,15 +129,48 @@ function ensureOpen(job: Job) {
   }
 }
 
-async function checkCustomerMachine(customerId: number, machineId?: number | null) {
+async function checkCustomerMachines(customerId: number, machineIds: number[]) {
   const customer = await Customer.findOrFail(customerId)
-  if (machineId) {
-    const machine = await Machine.findOrFail(machineId)
-    if (machine.customerId !== customer.id) {
+  const ids = [...new Set(machineIds)]
+  if (ids.length) {
+    const machines = await Machine.query().whereIn('id', ids)
+    if (machines.length !== ids.length) {
+      throw new Exception('One of the machines chosen no longer exists', { status: 422 })
+    }
+    if (machines.some((m) => m.customerId !== customer.id)) {
       throw new Exception('That machine belongs to a different customer', { status: 422 })
     }
   }
-  return customer
+  return { customer, machineIds: ids }
+}
+
+/** The machines asked for: machineIds if sent, else the old single machineId. */
+function wantedMachines(payload: { machineIds?: number[]; machineId?: number | null }) {
+  if (payload.machineIds !== undefined) return payload.machineIds
+  if (payload.machineId !== undefined) return payload.machineId ? [payload.machineId] : []
+  return undefined
+}
+
+/** Saves the machines on a job, in order; the first is kept in jobs.machine_id. */
+async function syncMachines(job: Job, machineIds: number[], trx: any) {
+  const pivot: Record<number, { position: number }> = {}
+  machineIds.forEach((id, position) => (pivot[id] = { position }))
+  await job.related('machines').sync(pivot, true, trx)
+}
+
+/** A one-day job keeps no separate end date. */
+function sameDay(from: DateTime | null, until: DateTime | null) {
+  return !!from && !!until && from.valueOf() === until.valueOf()
+}
+
+/** A job's dates: "to" must not be before "from", and needs a "from". */
+function checkDates(from: DateTime | null, until: DateTime | null) {
+  if (until && !from) {
+    throw new Exception('Choose the date the job starts', { status: 422 })
+  }
+  if (from && until && until < from) {
+    throw new Exception('The end date cannot be before the start date', { status: 422 })
+  }
 }
 
 async function checkUsers(userIds: number[] | undefined) {
@@ -193,6 +241,7 @@ export default class JobsController {
       .preload('people')
       .preload('customer', (c) => c.select('id', 'name'))
       .preload('machine', (m) => m.select('id', 'name', 'customer_id'))
+      .preload('machines', preloadMachines)
       .preload('completer')
       .withCount('parts')
       // Open jobs first (soonest scheduled first), then the most recently completed.
@@ -203,7 +252,13 @@ export default class JobsController {
     else if (status) query.where('status', status)
     if (jobType) query.where('job_type', jobType)
     if (customerId) query.where('customer_id', customerId)
-    if (machineId) query.where('machine_id', machineId)
+    if (machineId) {
+      query.where((b) =>
+        b
+          .where('machine_id', machineId)
+          .orWhereHas('machines', (m) => m.where('machines.id', machineId))
+      )
+    }
     if (planId) query.where('plan_id', planId)
     if (userId) query.whereHas('people', (p) => p.where('users.id', userId))
     if (q) {
@@ -212,6 +267,7 @@ export default class JobsController {
         b.whereILike('title', `%${q}%`)
           .orWhereILike('customer_name', `%${q}%`)
           .orWhereILike('description', `%${q}%`)
+          .orWhereILike('notes', `%${q}%`)
         if (Number.isInteger(asNumber) && asNumber > 0) b.orWhere('id', asNumber)
       })
     }
@@ -229,7 +285,13 @@ export default class JobsController {
 
   async store(ctx: HttpContext) {
     const payload = await ctx.request.validateUsing(createJobValidator)
-    const customer = await checkCustomerMachine(payload.customerId, payload.machineId)
+    const { customer, machineIds } = await checkCustomerMachines(
+      payload.customerId,
+      wantedMachines(payload) ?? []
+    )
+    const scheduledFor = payload.scheduledFor ?? null
+    const scheduledUntil = payload.scheduledUntil ?? null
+    checkDates(scheduledFor, scheduledUntil)
     const userIds = await checkUsers(payload.userIds)
     const me = ctx.auth.getUserOrFail()
 
@@ -241,14 +303,18 @@ export default class JobsController {
           status: 'open',
           customerId: customer.id,
           customerName: customer.name,
-          machineId: payload.machineId ?? null,
+          machineId: machineIds[0] ?? null,
           description: payload.description ?? null,
-          scheduledFor: payload.scheduledFor ? payload.scheduledFor : null,
+          notes: payload.notes ?? null,
+          scheduledFor,
+          // A one-day job has no separate end date.
+          scheduledUntil: sameDay(scheduledFor, scheduledUntil) ? null : scheduledUntil,
           createdBy: me.id,
         },
         { client: trx }
       )
       if (userIds?.length) await created.related('people').attach(userIds, trx)
+      if (machineIds.length) await syncMachines(created, machineIds, trx)
       return created
     })
 
@@ -262,31 +328,44 @@ export default class JobsController {
     const payload = await ctx.request.validateUsing(updateJobValidator)
     const userIds = await checkUsers(payload.userIds)
 
-    if (payload.customerId !== undefined || payload.machineId !== undefined) {
+    const wanted = wantedMachines(payload)
+    let newMachines: number[] | undefined
+    if (payload.customerId !== undefined || wanted !== undefined) {
       const customerId = payload.customerId ?? job.customerId
       if (!customerId) throw new Exception('Choose a company for this job', { status: 422 })
-      const machineId =
-        payload.machineId !== undefined
-          ? payload.machineId
-          : payload.customerId && payload.customerId !== job.customerId
-            ? null
-            : job.machineId
-      const customer = await checkCustomerMachine(customerId, machineId)
-      job.customerId = customer.id
-      job.customerName = customer.name
-      job.machineId = machineId ?? null
+      const companyChanged = !!payload.customerId && payload.customerId !== job.customerId
+      let machineIds = wanted
+      if (machineIds === undefined) {
+        // Same company: keep the machines. New company: its machines differ.
+        const current = companyChanged
+          ? []
+          : await job.related('machines').query().orderBy('job_machines.position')
+        machineIds = current.map((m) => m.id)
+      }
+      const checked = await checkCustomerMachines(customerId, machineIds)
+      job.customerId = checked.customer.id
+      job.customerName = checked.customer.name
+      job.machineId = checked.machineIds[0] ?? null
+      newMachines = checked.machineIds
     }
     if (payload.title !== undefined) job.title = payload.title
     if (payload.jobType !== undefined) job.jobType = payload.jobType
     if (payload.description !== undefined) job.description = payload.description
-    if (payload.scheduledFor !== undefined) {
-      job.scheduledFor = payload.scheduledFor ? payload.scheduledFor : null
+    if (payload.notes !== undefined) job.notes = payload.notes
+    if (payload.scheduledFor !== undefined) job.scheduledFor = payload.scheduledFor ?? null
+    if (payload.scheduledUntil !== undefined) job.scheduledUntil = payload.scheduledUntil ?? null
+    // Clearing the start date clears the end date too, unless an end date was sent.
+    if (payload.scheduledFor === null && payload.scheduledUntil === undefined) {
+      job.scheduledUntil = null
     }
+    checkDates(job.scheduledFor, job.scheduledUntil)
+    if (sameDay(job.scheduledFor, job.scheduledUntil)) job.scheduledUntil = null
     if (payload.status !== undefined) job.status = payload.status
 
     await db.transaction(async (trx) => {
       await job.useTransaction(trx).save()
       if (userIds) await job.related('people').sync(userIds, true, trx)
+      if (newMachines) await syncMachines(job, newMachines, trx)
     })
 
     await audit(ctx, 'job.updated', { type: 'job', id: job.id })

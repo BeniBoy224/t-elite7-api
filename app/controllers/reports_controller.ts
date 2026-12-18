@@ -45,9 +45,11 @@ export default class ReportsController {
       .select(db.raw("COUNT(*) FILTER (WHERE status = 'open') as open"))
       .select(db.raw("COUNT(*) FILTER (WHERE status = 'in_progress') as in_progress"))
       .select(
-        db.raw("COUNT(*) FILTER (WHERE status <> 'completed' AND scheduled_for < ?) as overdue", [
-          todayIso,
-        ])
+        // A job running over several days is only overdue after its last day.
+        db.raw(
+          "COUNT(*) FILTER (WHERE status <> 'completed' AND COALESCE(scheduled_until, scheduled_for) < ?) as overdue",
+          [todayIso]
+        )
       )
       .select(
         db.raw('COUNT(*) FILTER (WHERE completed_at >= ? AND completed_at < ?) as completed', [
@@ -101,6 +103,7 @@ export default class ReportsController {
         'sheet_answers',
         'plan_id',
         'scheduled_for',
+        'scheduled_until',
         'customer_id',
         'customer_name'
       )
@@ -120,11 +123,16 @@ export default class ReportsController {
       .count('* as open')
       .select(
         db.raw(
-          'COUNT(*) FILTER (WHERE jobs.scheduled_for >= ? AND jobs.scheduled_for < ?) as next_week',
+          'COUNT(*) FILTER (WHERE COALESCE(jobs.scheduled_until, jobs.scheduled_for) >= ? AND jobs.scheduled_for < ?) as next_week',
           [todayIso, now.plus({ days: 7 }).toISODate()!]
         )
       )
-      .select(db.raw('COUNT(*) FILTER (WHERE jobs.scheduled_for < ?) as overdue', [todayIso]))
+      .select(
+        db.raw(
+          'COUNT(*) FILTER (WHERE COALESCE(jobs.scheduled_until, jobs.scheduled_for) < ?) as overdue',
+          [todayIso]
+        )
+      )
     // Parts count once used, i.e. when their job was completed.
     const partsByUser = await db
       .from('job_parts')
@@ -280,7 +288,9 @@ export default class ReportsController {
     const in30 = now.plus({ days: 30 }).toISODate()!
     const ppmDone = completedJobs.filter((j) => j.planId)
     const onTime = ppmDone.filter(
-      (j) => !j.scheduledFor || j.completedAt!.setZone('utc').startOf('day') <= j.scheduledFor
+      (j) =>
+        !j.scheduledFor ||
+        j.completedAt!.setZone('utc').startOf('day') <= (j.scheduledUntil ?? j.scheduledFor)
     ).length
     const maintenance = {
       activePlans: plans.length,
