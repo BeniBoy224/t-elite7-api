@@ -281,6 +281,32 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/products_controller').default['suppliers']>>>
     }
   }
+  'products.categories': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/products/categories'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/products_controller').default['categories']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/products_controller').default['categories']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/products_controller').default['categories']>>>
+    }
+  }
+  'products.bulk_add': {
+    methods: ["POST"]
+    pattern: '/api/v1/products/bulk-add'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/stock').bulkAddValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/stock').bulkAddValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/products_controller').default['bulkAdd']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/products_controller').default['bulkAdd']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/products_controller').default['bulkAdd']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'products.summary': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/products/summary'

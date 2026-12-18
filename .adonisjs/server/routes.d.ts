@@ -25,6 +25,8 @@ export type ScannedRoutes = {
     'scan': { paramsTuple: [ParamValue]; params: {'code': ParamValue} }
     'products.index': { paramsTuple?: []; params?: {} }
     'products.suppliers': { paramsTuple?: []; params?: {} }
+    'products.categories': { paramsTuple?: []; params?: {} }
+    'products.bulk_add': { paramsTuple?: []; params?: {} }
     'products.summary': { paramsTuple?: []; params?: {} }
     'products.store': { paramsTuple?: []; params?: {} }
     'products.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -104,6 +106,7 @@ export type ScannedRoutes = {
     'auth.refresh': { paramsTuple?: []; params?: {} }
     'users.store': { paramsTuple?: []; params?: {} }
     'groups.store': { paramsTuple?: []; params?: {} }
+    'products.bulk_add': { paramsTuple?: []; params?: {} }
     'products.store': { paramsTuple?: []; params?: {} }
     'products.adjust': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.order': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -138,6 +141,7 @@ export type ScannedRoutes = {
     'scan': { paramsTuple: [ParamValue]; params: {'code': ParamValue} }
     'products.index': { paramsTuple?: []; params?: {} }
     'products.suppliers': { paramsTuple?: []; params?: {} }
+    'products.categories': { paramsTuple?: []; params?: {} }
     'products.summary': { paramsTuple?: []; params?: {} }
     'products.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.movements': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -183,6 +187,7 @@ export type ScannedRoutes = {
     'scan': { paramsTuple: [ParamValue]; params: {'code': ParamValue} }
     'products.index': { paramsTuple?: []; params?: {} }
     'products.suppliers': { paramsTuple?: []; params?: {} }
+    'products.categories': { paramsTuple?: []; params?: {} }
     'products.summary': { paramsTuple?: []; params?: {} }
     'products.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.movements': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

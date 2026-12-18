@@ -34,6 +34,8 @@ export interface ApiDefinition {
   products: {
     index: typeof routes['products.index']
     suppliers: typeof routes['products.suppliers']
+    categories: typeof routes['products.categories']
+    bulkAdd: typeof routes['products.bulk_add']
     summary: typeof routes['products.summary']
     store: typeof routes['products.store']
     show: typeof routes['products.show']

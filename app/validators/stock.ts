@@ -16,6 +16,7 @@ const productFields = {
   name: text().minLength(1),
   description: text(2000).nullable().optional(),
   supplier: text().nullable().optional(),
+  category: text(100).nullable().optional(),
   costPrice: money(),
   customerPrice: money(),
   reorderLevel: vine.number().withoutDecimals().min(0).max(1_000_000),
@@ -46,12 +47,34 @@ export const updateProductValidator = vine.withMetaData<{ productId: number }>()
   name: productFields.name.optional(),
   description: productFields.description,
   supplier: productFields.supplier,
+  category: productFields.category,
   costPrice: money().optional(),
   customerPrice: money().optional(),
   reorderLevel: vine.number().withoutDecimals().min(0).max(1_000_000).optional(),
   reorderQuantity: vine.number().withoutDecimals().min(0).max(1_000_000).optional(),
   leadTimeDays: vine.number().withoutDecimals().min(0).max(730).optional(),
   warrantyMonths: productFields.warrantyMonths,
+})
+
+/** Most items one bulk add can book in. */
+export const BULK_MAX = 500
+
+/**
+ * Bulk add: book in many items at once, either to a product that already
+ * exists (productId) or to a new one (product). Serial-numbered items list
+ * every serial; items without serials just give a quantity.
+ */
+export const bulkAddValidator = vine.create({
+  productId: vine.number().withoutDecimals().positive().optional().requiredIfMissing('product'),
+  product: vine
+    .object({
+      barcode: barcode().unique({ table: 'products', column: 'barcode' }),
+      ...productFields,
+    })
+    .optional(),
+  serials: vine.array(text(200).minLength(1)).maxLength(BULK_MAX).optional(),
+  quantity: vine.number().withoutDecimals().min(0).max(1_000_000).optional(),
+  notes: text(1000).nullable().optional(),
 })
 
 const itemRef = {
@@ -163,4 +186,6 @@ export const listValidator = vine.create({
   customerId: vine.number().withoutDecimals().positive().optional(),
   productId: vine.number().withoutDecimals().positive().optional(),
   lowStock: vine.boolean().optional(),
+  /** Exact category name (from the category drop-down). */
+  category: vine.string().trim().maxLength(100).optional(),
 })
