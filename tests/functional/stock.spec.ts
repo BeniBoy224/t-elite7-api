@@ -1,6 +1,5 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
-import User from '#models/user'
 import { createUser } from '../helpers.js'
 
 async function login(client: any, email: string, password: string) {

@@ -106,7 +106,7 @@ export default class AccessTokensController {
     user.lastLoginAt = now
     await user.save()
     await audit(ctx, 'auth.unlock', { type: 'user', id: user.id })
-    return { data: { user: publicUser(user), expiresAt: expiresAt.toISO() } }
+    return { data: { user: await publicUser(user), expiresAt: expiresAt.toISO() } }
   }
 
   async show({ auth }: HttpContext) {

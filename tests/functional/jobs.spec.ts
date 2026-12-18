@@ -1,6 +1,5 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
-import User from '#models/user'
 import { createUser } from '../helpers.js'
 import Customer from '#models/customer'
 
