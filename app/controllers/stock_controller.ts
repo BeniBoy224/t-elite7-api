@@ -287,7 +287,7 @@ export default class StockController {
         try {
           const result = out
             ? await checkOutItem(trx, item, quantity, actor)
-            : await checkInItem(trx, item, quantity, actor)
+            : await checkInItem(trx, item, quantity, { ...actor, notes: payload.notes })
           if (out && job) {
             await JobPart.create(
               {
