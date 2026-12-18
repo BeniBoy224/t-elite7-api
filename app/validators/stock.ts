@@ -107,6 +107,8 @@ export const toggleValidator = vine.create({
 
 export const bulkCheckValidator = vine.create({
   personName: text().minLength(1),
+  /** Optional open job: everything checked out goes on it as parts. */
+  jobId: vine.number().withoutDecimals().positive().nullable().optional(),
   notes: text(1000).nullable().optional(),
   items: vine
     .array(
