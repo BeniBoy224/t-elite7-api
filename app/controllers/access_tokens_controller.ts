@@ -5,6 +5,7 @@ import limiter from '@adonisjs/limiter/services/main'
 import { DateTime } from 'luxon'
 import { audit } from '#services/audit_service'
 import hash from '@adonisjs/core/services/hash'
+import { accessFor } from '#services/permission_service'
 
 /**
  * Failed logins are counted per email + IP. After 5 failures in 15 minutes
@@ -13,15 +14,22 @@ import hash from '@adonisjs/core/services/hash'
 const loginLimiter = () =>
   limiter.use({ requests: 5, duration: '15 mins', blockDuration: '15 mins' })
 
-function publicUser(user: User) {
+/**
+ * The signed-in user, with what they can do. The apps use `permissions` to
+ * hide screens and buttons the user can't use (the API checks them anyway).
+ */
+async function publicUser(user: User) {
+  const access = await accessFor(user.id)
   return {
     id: user.id,
     fullName: user.fullName,
     email: user.email,
-    role: user.role,
     isActive: user.isActive,
     initials: user.initials,
     lastLoginAt: user.lastLoginAt,
+    groups: access.groups,
+    fullAccess: access.fullAccess,
+    permissions: access.permissions,
   }
 }
 
@@ -68,7 +76,7 @@ export default class AccessTokensController {
 
     return {
       data: {
-        user: publicUser(user),
+        user: await publicUser(user),
         token: token.value!.release(),
         expiresAt: token.expiresAt,
       },
@@ -76,7 +84,7 @@ export default class AccessTokensController {
   }
 
   async show({ auth }: HttpContext) {
-    return { data: publicUser(auth.getUserOrFail()) }
+    return { data: await publicUser(auth.getUserOrFail()) }
   }
 
   async destroy(ctx: HttpContext) {

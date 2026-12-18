@@ -1,29 +1,76 @@
 import User from '#models/user'
-import { createUserValidator, updateUserValidator } from '#validators/user'
+import {
+  createUserValidator,
+  setUserPermissionsValidator,
+  updateUserValidator,
+} from '#validators/user'
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import { Exception } from '@adonisjs/core/exceptions'
 import { audit } from '#services/audit_service'
+import {
+  accessFor,
+  authorize,
+  ensureSomeoneHasFullAccess,
+  isPermission,
+  type Overrides,
+} from '#services/permission_service'
 
-function publicUser(user: User) {
+async function publicUser(user: User) {
+  const access = await accessFor(user.id)
   return {
     id: user.id,
     fullName: user.fullName,
     email: user.email,
-    role: user.role,
     isActive: user.isActive,
     lastLoginAt: user.lastLoginAt,
     createdAt: user.createdAt,
+    groups: access.groups,
+    groupIds: access.groups.map((g) => g.id),
+    fullAccess: access.fullAccess,
+    /** Individual settings: permission -> true (allowed) / false (denied). */
+    overrides: (user.permissionOverrides ?? {}) as Overrides,
+    /** What the user can actually do (groups + individual settings). */
+    permissions: access.permissions,
   }
 }
 
+async function setGroups(trx: TransactionClientContract, userId: number, groupIds: number[]) {
+  const ids = [...new Set(groupIds)]
+  if (ids.length) {
+    const found = await trx.from('groups').whereIn('id', ids).select('id')
+    if (found.length !== ids.length) {
+      throw new Exception('One of those groups does not exist', { status: 422 })
+    }
+  }
+  await trx.from('user_groups').where('user_id', userId).delete()
+  for (const groupId of ids) {
+    await trx.table('user_groups').insert({ user_id: userId, group_id: groupId })
+  }
+}
+
+function checkOverrides(overrides: Record<string, boolean>) {
+  const unknown = Object.keys(overrides).filter((p) => !isPermission(p))
+  if (unknown.length) {
+    throw new Exception(`Unknown permission: ${unknown.join(', ')}`, {
+      status: 422,
+      code: 'E_UNKNOWN_PERMISSION',
+    })
+  }
+  return overrides
+}
+
 /**
- * User management. Admin only. There is no public sign-up: accounts are
- * created by an admin (or the user:create command for the first admin).
+ * User management. There is no public sign-up: accounts are created here
+ * (or with the user:create command for the first owner). What each user can
+ * do comes from their groups and individual settings (setPermissions).
  */
 export default class UsersController {
   /**
    * Names of active users, for the "person" drop-downs. Any signed-in user
-   * may read this; it holds no emails or roles. `name` is the full name, or
-   * the email when no full name is set (the same name the apps record).
+   * may read this; it holds no emails or permissions. `name` is the full
+   * name, or the email when no full name is set (the name the apps record).
    */
   async names() {
     const users = await User.query().where('is_active', true)
@@ -35,38 +82,41 @@ export default class UsersController {
 
   async index() {
     const users = await User.query().orderBy('email')
-    return { data: users.map(publicUser) }
+    return { data: await Promise.all(users.map(publicUser)) }
   }
 
   async store(ctx: HttpContext) {
-    const payload = await ctx.request.validateUsing(createUserValidator)
-    const user = await User.create(payload)
-    await audit(
-      ctx,
-      'user.created',
-      { type: 'user', id: user.id },
-      { email: user.email, role: user.role }
-    )
-    return ctx.response.created({ data: publicUser(user) })
+    const { groupIds, ...payload } = await ctx.request.validateUsing(createUserValidator)
+    if (groupIds?.length) {
+      await authorize(ctx, 'users.permissions', 'You cannot choose groups for users')
+    }
+    const user = await db.transaction(async (trx) => {
+      const created = await User.create({ ...payload, isActive: true }, { client: trx })
+      if (groupIds?.length) await setGroups(trx, created.id, groupIds)
+      return created
+    })
+    await audit(ctx, 'user.created', { type: 'user', id: user.id }, { email: user.email, groupIds })
+    return ctx.response.created({ data: await publicUser(user) })
   }
 
   async update(ctx: HttpContext) {
     const { params, request, auth, response } = ctx
-    const user = await User.findOrFail(params.id)
     const payload = await request.validateUsing(updateUserValidator)
     const me = auth.getUserOrFail()
 
-    if (
-      user.id === me.id &&
-      (payload.isActive === false || (payload.role && payload.role !== 'admin'))
-    ) {
+    if (Number(params.id) === me.id && payload.isActive === false) {
       return response.badRequest({
-        errors: [{ message: 'You cannot demote or deactivate your own account' }],
+        errors: [{ message: 'You cannot deactivate your own account' }],
       })
     }
 
-    user.merge(payload)
-    await user.save()
+    const user = await db.transaction(async (trx) => {
+      const found = await User.findOrFail(params.id, { client: trx })
+      found.merge(payload)
+      await found.useTransaction(trx).save()
+      if (payload.isActive === false) await ensureSomeoneHasFullAccess(trx)
+      return found
+    })
 
     // Revoke sessions when an account is deactivated or its password reset.
     if (payload.isActive === false || payload.password) {
@@ -79,22 +129,51 @@ export default class UsersController {
       ctx,
       'user.updated',
       { type: 'user', id: user.id },
+      { fullName: payload.fullName, isActive: payload.isActive, passwordReset: !!payload.password }
+    )
+    return { data: await publicUser(user) }
+  }
+
+  /**
+   * Sets a user's groups and individual permission settings in one go.
+   * overrides: { "stock.delete": true } allows something their groups don't
+   * give; { "stock.prices": false } takes away something they do. Leave a
+   * permission out to go by the groups.
+   */
+  async setPermissions(ctx: HttpContext) {
+    const payload = await ctx.request.validateUsing(setUserPermissionsValidator)
+    const overrides = checkOverrides(payload.overrides ?? {})
+    const user = await db.transaction(async (trx) => {
+      const found = await User.findOrFail(ctx.params.id, { client: trx })
+      await setGroups(trx, found.id, payload.groupIds)
+      found.permissionOverrides = overrides
+      await found.useTransaction(trx).save()
+      await ensureSomeoneHasFullAccess(trx)
+      return found
+    })
+    await audit(
+      ctx,
+      'user.permissions_changed',
+      { type: 'user', id: user.id },
       {
-        role: payload.role,
-        isActive: payload.isActive,
-        passwordReset: !!payload.password,
+        groupIds: payload.groupIds,
+        overrides,
       }
     )
-    return { data: publicUser(user) }
+    return { data: await publicUser(user) }
   }
 
   async destroy(ctx: HttpContext) {
     const { params, auth, response } = ctx
-    const user = await User.findOrFail(params.id)
-    if (user.id === auth.getUserOrFail().id) {
+    if (Number(params.id) === auth.getUserOrFail().id) {
       return response.badRequest({ errors: [{ message: 'You cannot delete your own account' }] })
     }
-    await user.delete()
+    const user = await db.transaction(async (trx) => {
+      const found = await User.findOrFail(params.id, { client: trx })
+      await found.useTransaction(trx).delete()
+      await ensureSomeoneHasFullAccess(trx)
+      return found
+    })
     await audit(ctx, 'user.deleted', { type: 'user', id: user.id }, { email: user.email })
     return response.noContent()
   }

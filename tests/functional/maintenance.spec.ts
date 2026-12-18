@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { DateTime } from 'luxon'
 import User from '#models/user'
+import { createUser } from '../helpers.js'
 import Customer from '#models/customer'
 import Job from '#models/job'
 import MaintenancePlan from '#models/maintenance_plan'
@@ -18,8 +19,8 @@ async function login(client: any, email: string, password: string) {
 const day = (offset: number) => DateTime.utc().startOf('day').plus({ days: offset }).toISODate()!
 
 async function setup(client: any) {
-  await User.create({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
-  const engineer = await User.create({
+  await createUser({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
+  const engineer = await createUser({
     email: 'e@example.com',
     password: 'CorrectHorse123',
     role: 'staff',

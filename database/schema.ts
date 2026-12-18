@@ -78,6 +78,25 @@ export class CustomerSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class GroupSchema extends BaseModel {
+  static $columns = ['allAccess', 'createdAt', 'description', 'id', 'name', 'permissions', 'updatedAt'] as const
+  $columns = GroupSchema.$columns
+  @column()
+  declare allAccess: boolean
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare permissions: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class JobPartSchema extends BaseModel {
   static $columns = ['addedBy', 'barcode', 'createdAt', 'id', 'jobId', 'personName', 'productId', 'productName', 'quantity', 'serialNumber', 'unitId', 'usedAt', 'warrantyExpires', 'warrantyMonths'] as const
   $columns = JobPartSchema.$columns
@@ -383,8 +402,17 @@ export class UnitSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class UserGroupSchema extends BaseModel {
+  static $columns = ['groupId', 'userId'] as const
+  $columns = UserGroupSchema.$columns
+  @column()
+  declare groupId: number
+  @column({ isPrimary: true })
+  declare userId: number
+}
+
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'fullName', 'id', 'isActive', 'lastLoginAt', 'password', 'role', 'updatedAt'] as const
+  static $columns = ['createdAt', 'email', 'fullName', 'id', 'isActive', 'lastLoginAt', 'password', 'permissionOverrides', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -401,7 +429,7 @@ export class UserSchema extends BaseModel {
   @column({ serializeAs: null })
   declare password: string
   @column()
-  declare role: string
+  declare permissionOverrides: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import User from '#models/user'
+import { createUser } from '../helpers.js'
 
 async function login(client: any, email: string, password: string) {
   const response = await client.post('/api/v1/auth/login').json({ email, password })
@@ -16,7 +17,7 @@ test.group('Elite7 API', (group) => {
   })
 
   test('rejects a wrong password with a generic message', async ({ client }) => {
-    await User.create({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
+    await createUser({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
     const response = await client
       .post('/api/v1/auth/login')
       .json({ email: 'a@example.com', password: 'nope' })
@@ -25,21 +26,21 @@ test.group('Elite7 API', (group) => {
   })
 
   test('staff cannot manage users', async ({ client }) => {
-    await User.create({ email: 's@example.com', password: 'CorrectHorse123', role: 'staff' })
+    await createUser({ email: 's@example.com', password: 'CorrectHorse123', role: 'staff' })
     const token = await login(client, 's@example.com', 'CorrectHorse123')
     const response = await client.get('/api/v1/users').bearerToken(token)
     response.assertStatus(403)
   })
 
   test('staff can read user names but not emails', async ({ client, assert }) => {
-    await User.create({ email: 's@example.com', password: 'CorrectHorse123', role: 'staff' })
-    await User.create({
+    await createUser({ email: 's@example.com', password: 'CorrectHorse123', role: 'staff' })
+    await createUser({
       email: 'a@example.com',
       password: 'CorrectHorse123',
       role: 'admin',
       fullName: 'Amy Admin',
     })
-    await User.create({
+    await createUser({
       email: 'gone@example.com',
       password: 'CorrectHorse123',
       role: 'staff',
@@ -57,7 +58,7 @@ test.group('Elite7 API', (group) => {
   })
 
   test('stock check out, tracker timeline and low stock reminder', async ({ client, assert }) => {
-    await User.create({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
+    await createUser({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
     const token = await login(client, 'a@example.com', 'CorrectHorse123')
 
     const created = await client.post('/api/v1/products').bearerToken(token).json({
@@ -113,7 +114,7 @@ test.group('Elite7 API', (group) => {
   })
 
   test('a product can have several pictures', async ({ client, assert }) => {
-    await User.create({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
+    await createUser({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
     const token = await login(client, 'a@example.com', 'CorrectHorse123')
     const created = await client.post('/api/v1/products').bearerToken(token).json({
       barcode: 'IMG-1',

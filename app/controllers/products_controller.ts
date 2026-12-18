@@ -2,6 +2,7 @@ import Product from '#models/product'
 import Unit from '#models/unit'
 import ProductImage from '#models/product_image'
 import StockMovement from '#models/stock_movement'
+import { authorize } from '#services/permission_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
@@ -131,6 +132,9 @@ export default class ProductsController {
   async store(ctx: HttpContext) {
     const payload = await ctx.request.validateUsing(createProductValidator)
     const userId = ctx.auth.getUserOrFail().id
+    if (payload.costPrice || payload.customerPrice) {
+      await authorize(ctx, 'stock.prices', 'You do not have permission to set prices')
+    }
 
     const product = await db.transaction(async (trx) => {
       const created = await Product.create(
@@ -205,6 +209,12 @@ export default class ProductsController {
     })
 
     const { costPrice, customerPrice, ...rest } = payload
+    const priceChanged =
+      (costPrice !== undefined && toMinor(costPrice) !== product.costPrice) ||
+      (customerPrice !== undefined && toMinor(customerPrice) !== product.customerPrice)
+    if (priceChanged) {
+      await authorize(ctx, 'stock.prices', 'You do not have permission to change prices')
+    }
     product.merge(rest)
     if (costPrice !== undefined) product.costPrice = toMinor(costPrice)
     if (customerPrice !== undefined) product.customerPrice = toMinor(customerPrice)
