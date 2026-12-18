@@ -79,7 +79,7 @@ export class CustomerSchema extends BaseModel {
 }
 
 export class JobPartSchema extends BaseModel {
-  static $columns = ['addedBy', 'barcode', 'createdAt', 'id', 'jobId', 'productId', 'productName', 'quantity', 'serialNumber', 'unitId'] as const
+  static $columns = ['addedBy', 'barcode', 'createdAt', 'id', 'jobId', 'personName', 'productId', 'productName', 'quantity', 'serialNumber', 'unitId', 'usedAt', 'warrantyExpires', 'warrantyMonths'] as const
   $columns = JobPartSchema.$columns
   @column()
   declare addedBy: number | null
@@ -92,6 +92,8 @@ export class JobPartSchema extends BaseModel {
   @column()
   declare jobId: number
   @column()
+  declare personName: string | null
+  @column()
   declare productId: number | null
   @column()
   declare productName: string
@@ -101,6 +103,12 @@ export class JobPartSchema extends BaseModel {
   declare serialNumber: string | null
   @column()
   declare unitId: number | null
+  @column.dateTime()
+  declare usedAt: DateTime | null
+  @column.date()
+  declare warrantyExpires: DateTime | null
+  @column()
+  declare warrantyMonths: number | null
 }
 
 export class JobUserSchema extends BaseModel {
@@ -239,10 +247,12 @@ export class ProductImageSchema extends BaseModel {
 }
 
 export class ProductSchema extends BaseModel {
-  static $columns = ['barcode', 'costPrice', 'createdAt', 'customerPrice', 'description', 'expectedAt', 'id', 'imagePath', 'leadTimeDays', 'name', 'onOrderQuantity', 'orderedAt', 'quantity', 'reorderLevel', 'reorderQuantity', 'supplier', 'updatedAt'] as const
+  static $columns = ['barcode', 'checkedOutQuantity', 'costPrice', 'createdAt', 'customerPrice', 'description', 'expectedAt', 'id', 'imagePath', 'leadTimeDays', 'name', 'onOrderQuantity', 'orderedAt', 'quantity', 'reorderLevel', 'reorderQuantity', 'supplier', 'updatedAt', 'warrantyMonths'] as const
   $columns = ProductSchema.$columns
   @column()
   declare barcode: string
+  @column()
+  declare checkedOutQuantity: number
   @column()
   declare costPrice: number
   @column.dateTime({ autoCreate: true })
@@ -275,6 +285,8 @@ export class ProductSchema extends BaseModel {
   declare supplier: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare warrantyMonths: number | null
 }
 
 export class RateLimitSchema extends BaseModel {
@@ -289,7 +301,7 @@ export class RateLimitSchema extends BaseModel {
 }
 
 export class StockMovementSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'movementType', 'notes', 'personName', 'productId', 'quantityAfter', 'quantityChange', 'unitId', 'updatedAt', 'userId'] as const
+  static $columns = ['createdAt', 'id', 'movementType', 'notes', 'outChange', 'personName', 'productId', 'quantityAfter', 'quantityChange', 'unitId', 'updatedAt', 'userId'] as const
   $columns = StockMovementSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -299,6 +311,8 @@ export class StockMovementSchema extends BaseModel {
   declare movementType: string
   @column()
   declare notes: string | null
+  @column()
+  declare outChange: number
   @column()
   declare personName: string | null
   @column()

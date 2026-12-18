@@ -21,6 +21,8 @@ const productFields = {
   reorderLevel: vine.number().withoutDecimals().min(0).max(1_000_000),
   reorderQuantity: vine.number().withoutDecimals().min(0).max(1_000_000).optional(),
   leadTimeDays: vine.number().withoutDecimals().min(0).max(730),
+  /** Default warranty (months) when this part is fitted to a machine. */
+  warrantyMonths: vine.number().withoutDecimals().min(0).max(600).nullable().optional(),
 }
 
 export const createProductValidator = vine.create({
@@ -49,6 +51,7 @@ export const updateProductValidator = vine.withMetaData<{ productId: number }>()
   reorderLevel: vine.number().withoutDecimals().min(0).max(1_000_000).optional(),
   reorderQuantity: vine.number().withoutDecimals().min(0).max(1_000_000).optional(),
   leadTimeDays: vine.number().withoutDecimals().min(0).max(730).optional(),
+  warrantyMonths: productFields.warrantyMonths,
 })
 
 const itemRef = {

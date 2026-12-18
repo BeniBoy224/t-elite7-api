@@ -102,7 +102,10 @@ test.group('Elite7 API', (group) => {
 
     const reminders = await client.get('/api/v1/reminders/low-stock').bearerToken(token)
     assert.equal(reminders.body().data[0].product.barcode, '123456')
-    assert.equal(reminders.body().data[0].urgency, 'out_of_stock')
+    // 1 on the shelf went broken, but Jo still has 2 checked out (not used),
+    // so it is low rather than out of stock.
+    assert.equal(reminders.body().data[0].urgency, 'low')
+    assert.include(reminders.body().data[0].reason, '2 checked out')
 
     const csv = await client.get('/api/v1/exports/stock.csv').bearerToken(token)
     csv.assertStatus(200)

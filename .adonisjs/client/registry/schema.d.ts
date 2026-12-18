@@ -749,6 +749,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['removePart']>>>
     }
   }
+  'jobs.parts.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/jobs/:id/parts/:partId'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/job').jobPartUpdateValidator)>>
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; partId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/job').jobPartUpdateValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['updatePart']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['updatePart']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/jobs_controller').default['updatePart']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'jobs.sheet': {
     methods: ["PUT"]
     pattern: '/api/v1/jobs/:id/sheet'

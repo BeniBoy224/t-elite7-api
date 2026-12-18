@@ -10,6 +10,7 @@ import { checkAssetTag } from '#services/asset_service'
 import { jobReference, today } from '#services/maintenance_service'
 import { presentPlan, loadPlanExtras } from '#controllers/maintenance_controller'
 import { audit } from '#services/audit_service'
+import { presentPart } from '#controllers/jobs_controller'
 
 const nameOf = (user: { fullName: string | null; email: string }) =>
   user.fullName?.trim() || user.email
@@ -149,7 +150,14 @@ export default class AssetsController {
 
     const allStats = await machineStats([machine.id])
     const stats = allStats.get(machine.id)!
-    const partsUsed = jobs.reduce((sum, j) => sum + j.parts.reduce((s, p) => s + p.quantity, 0), 0)
+    // Only parts used on completed jobs count as fitted to the machine.
+    const fittedParts = jobs.flatMap((job) =>
+      job.parts
+        .filter((p) => p.usedAt)
+        .map((p) => ({ ...presentPart(p), jobId: job.id, jobReference: jobReference(job.id) }))
+    )
+    fittedParts.sort((a, b) => (b.usedAt?.toMillis() ?? 0) - (a.usedAt?.toMillis() ?? 0))
+    const partsUsed = fittedParts.reduce((sum, p) => sum + p.quantity, 0)
     const labels = new Map(SHEET_FIELDS.map((f) => [f.key, f.label]))
 
     return {
@@ -158,6 +166,8 @@ export default class AssetsController {
         customer: machine.customer,
         ...stats,
         partsUsed,
+        partsUnderWarranty: fittedParts.filter((p) => p.underWarranty).length,
+        fittedParts,
         history: jobs.map((job) => ({
           id: job.id,
           reference: jobReference(job.id),
@@ -171,13 +181,7 @@ export default class AssetsController {
           planTitle: job.plan?.title ?? null,
           description: job.description,
           people: job.people.map((u) => ({ id: u.id, name: nameOf(u) })),
-          parts: job.parts.map((p) => ({
-            id: p.id,
-            productId: p.productId,
-            productName: p.productName,
-            serialNumber: p.serialNumber,
-            quantity: p.quantity,
-          })),
+          parts: job.parts.map(presentPart),
           sheet: job.sheetCompletedAt
             ? {
                 completedAt: job.sheetCompletedAt,
