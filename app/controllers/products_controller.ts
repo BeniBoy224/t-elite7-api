@@ -3,6 +3,7 @@ import Unit from '#models/unit'
 import ProductImage from '#models/product_image'
 import StockMovement from '#models/stock_movement'
 import { authorize } from '#services/permission_service'
+import { distinctNames } from '#services/list_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
@@ -69,6 +70,11 @@ export default class ProductsController {
   }
 
   /** Totals for the dashboard. */
+  /** Suppliers already used on products, for the supplier drop-down. */
+  async suppliers() {
+    return { data: await distinctNames('products', 'supplier') }
+  }
+
   async summary() {
     const [row] = await db
       .from('products')

@@ -10,6 +10,7 @@ import { checkAssetTag } from '#services/asset_service'
 import { jobReference, today } from '#services/maintenance_service'
 import { presentPlan, loadPlanExtras } from '#controllers/maintenance_controller'
 import { audit } from '#services/audit_service'
+import { distinctNames } from '#services/list_service'
 import { presentPart } from '#controllers/jobs_controller'
 
 const nameOf = (user: { fullName: string | null; email: string }) =>
@@ -84,6 +85,11 @@ function presentMachine(m: Machine) {
 }
 
 export default class AssetsController {
+  /** Manufacturers already used on assets, for the manufacturer drop-down. */
+  async manufacturers() {
+    return { data: await distinctNames('machines', 'manufacturer') }
+  }
+
   async index({ request }: HttpContext) {
     const {
       page = 1,
