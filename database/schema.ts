@@ -78,6 +78,31 @@ export class CustomerSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class DeviceLoginSchema extends BaseModel {
+  static $columns = ['createdAt', 'deviceId', 'deviceName', 'expiresAt', 'failedPins', 'id', 'lastUsedAt', 'secretHash', 'updatedAt', 'userId'] as const
+  $columns = DeviceLoginSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare deviceName: string | null
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column()
+  declare failedPins: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare lastUsedAt: DateTime | null
+  @column()
+  declare secretHash: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number
+}
+
 export class GroupSchema extends BaseModel {
   static $columns = ['allAccess', 'createdAt', 'description', 'id', 'name', 'permissions', 'updatedAt'] as const
   $columns = GroupSchema.$columns
@@ -95,6 +120,17 @@ export class GroupSchema extends BaseModel {
   declare permissions: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class JobMachineSchema extends BaseModel {
+  static $columns = ['jobId', 'machineId', 'position'] as const
+  $columns = JobMachineSchema.$columns
+  @column({ isPrimary: true })
+  declare jobId: number
+  @column()
+  declare machineId: number
+  @column()
+  declare position: number
 }
 
 export class JobPartSchema extends BaseModel {
@@ -140,7 +176,7 @@ export class JobUserSchema extends BaseModel {
 }
 
 export class JobSchema extends BaseModel {
-  static $columns = ['completedAt', 'completedBy', 'createdAt', 'createdBy', 'customerId', 'customerName', 'description', 'id', 'jobType', 'machineId', 'planId', 'scheduledFor', 'sheetAnswers', 'sheetCompletedAt', 'signaturePath', 'signedAt', 'signedByName', 'status', 'title', 'updatedAt'] as const
+  static $columns = ['completedAt', 'completedBy', 'createdAt', 'createdBy', 'customerId', 'customerName', 'description', 'id', 'jobType', 'machineId', 'notes', 'planId', 'scheduledFor', 'scheduledUntil', 'sheetAnswers', 'sheetCompletedAt', 'signaturePath', 'signedAt', 'signedByName', 'status', 'title', 'updatedAt'] as const
   $columns = JobSchema.$columns
   @column.dateTime()
   declare completedAt: DateTime | null
@@ -163,9 +199,13 @@ export class JobSchema extends BaseModel {
   @column()
   declare machineId: number | null
   @column()
+  declare notes: string | null
+  @column()
   declare planId: number | null
   @column.date()
   declare scheduledFor: DateTime | null
+  @column.date()
+  declare scheduledUntil: DateTime | null
   @column()
   declare sheetAnswers: string | null
   @column.dateTime()
@@ -321,6 +361,25 @@ export class RateLimitSchema extends BaseModel {
   declare points: number
 }
 
+export class SharedPcSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'lastUsedAt', 'name', 'secretHash', 'setUpBy', 'updatedAt'] as const
+  $columns = SharedPcSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare lastUsedAt: DateTime | null
+  @column()
+  declare name: string
+  @column()
+  declare secretHash: string
+  @column()
+  declare setUpBy: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class StockMovementSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'movementType', 'notes', 'outChange', 'personName', 'productId', 'quantityAfter', 'quantityChange', 'unitId', 'updatedAt', 'userId'] as const
   $columns = StockMovementSchema.$columns
@@ -414,12 +473,16 @@ export class UserGroupSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'fullName', 'id', 'isActive', 'lastLoginAt', 'password', 'permissionOverrides', 'updatedAt'] as const
+  static $columns = ['accountType', 'createdAt', 'email', 'failedPins', 'fullName', 'id', 'isActive', 'lastLoginAt', 'password', 'permissionOverrides', 'pinHash', 'updatedAt'] as const
   $columns = UserSchema.$columns
+  @column()
+  declare accountType: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
   declare email: string
+  @column()
+  declare failedPins: number
   @column()
   declare fullName: string | null
   @column({ isPrimary: true })
@@ -432,6 +495,8 @@ export class UserSchema extends BaseModel {
   declare password: string
   @column()
   declare permissionOverrides: string | null
+  @column()
+  declare pinHash: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

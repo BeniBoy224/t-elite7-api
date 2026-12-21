@@ -8,9 +8,20 @@ const jobFields = {
   title: text().minLength(1),
   jobType: vine.enum(JOB_TYPES),
   customerId: id(),
+  /** Old single-machine field; machineIds wins when both are sent. */
   machineId: id().nullable().optional(),
+  /** Every machine on the job (all must belong to the job's company). */
+  machineIds: vine.array(id()).maxLength(100).optional(),
   description: text(5000).nullable().optional(),
+  /** Longer free-text notes (mainly for "Other" jobs). */
+  notes: text(20000).nullable().optional(),
+  /** First day of the job. */
   scheduledFor: vine
+    .date({ formats: ['YYYY-MM-DD'] })
+    .nullable()
+    .optional(),
+  /** Last day of the job, for work that runs over several days. */
+  scheduledUntil: vine
     .date({ formats: ['YYYY-MM-DD'] })
     .nullable()
     .optional(),
@@ -25,8 +36,11 @@ export const updateJobValidator = vine.create({
   jobType: vine.enum(JOB_TYPES).optional(),
   customerId: id().optional(),
   machineId: jobFields.machineId,
+  machineIds: jobFields.machineIds,
   description: jobFields.description,
+  notes: jobFields.notes,
   scheduledFor: jobFields.scheduledFor,
+  scheduledUntil: jobFields.scheduledUntil,
   userIds: jobFields.userIds,
   // "completed" is only reached through POST /jobs/:id/complete.
   status: vine.enum(['open', 'in_progress'] as const).optional(),

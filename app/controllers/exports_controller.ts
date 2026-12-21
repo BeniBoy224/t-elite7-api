@@ -210,6 +210,7 @@ export default class ExportsController {
     const query = Job.query()
       .preload('people')
       .preload('machine', (m) => m.select('id', 'name'))
+      .preload('machines', (m) => m.orderBy('job_machines.position'))
       .withCount('parts')
       .orderBy('id', 'desc')
       .limit(MAX_ROWS)
@@ -222,14 +223,20 @@ export default class ExportsController {
       { header: 'Type', value: (j) => j.jobType },
       { header: 'Status', value: (j) => j.status },
       { header: 'Customer', value: (j) => j.customerName },
-      { header: 'Machine', value: (j) => j.machine?.name },
+      {
+        header: 'Machines',
+        value: (j) =>
+          j.machines.length ? j.machines.map((m) => m.name).join('; ') : j.machine?.name,
+      },
       { header: 'Planned maintenance', value: (j) => (j.planId ? 'Yes' : 'No') },
-      { header: 'Date', value: (j) => j.scheduledFor?.toISODate() },
+      { header: 'From', value: (j) => j.scheduledFor?.toISODate() },
+      { header: 'To', value: (j) => (j.scheduledUntil ?? j.scheduledFor)?.toISODate() },
       {
         header: 'People',
         value: (j) => j.people.map((u) => u.fullName?.trim() || u.email).join('; '),
       },
       { header: 'Parts', value: (j) => Number(j.$extras.parts_count) },
+      { header: 'Notes', value: (j) => j.notes },
       { header: 'Hours on site', value: (j) => (j.sheetAnswers ?? {}).hours_on_site },
       { header: 'Created', value: (j) => j.createdAt },
       { header: 'Completed', value: (j) => j.completedAt },

@@ -32,11 +32,13 @@ async function machineStats(ids: number[]) {
   for (const id of ids) {
     stats.set(id, { jobs: 0, openJobs: 0, lastServiceAt: null, nextVisit: null, plans: 0 })
   }
+  // job_machines lists every machine on a job (a job can cover several).
   const jobs = await db
-    .from('jobs')
-    .whereIn('machine_id', ids)
-    .groupBy('machine_id')
-    .select('machine_id')
+    .from('job_machines')
+    .join('jobs', 'jobs.id', 'job_machines.job_id')
+    .whereIn('job_machines.machine_id', ids)
+    .groupBy('job_machines.machine_id')
+    .select('job_machines.machine_id')
     .count('* as jobs')
     .select(db.raw("COUNT(*) FILTER (WHERE status <> 'completed') as open_jobs"))
     .select(db.raw('MAX(completed_at) as last_service'))
@@ -139,7 +141,11 @@ export default class AssetsController {
       .firstOrFail()
 
     const jobs = await Job.query()
-      .where('machine_id', machine.id)
+      .where((b) =>
+        b
+          .where('machine_id', machine.id)
+          .orWhereHas('machines', (m) => m.where('machines.id', machine.id))
+      )
       .preload('people')
       .preload('parts', (p) => p.orderBy('created_at'))
       .preload('completer')
@@ -181,6 +187,8 @@ export default class AssetsController {
           jobType: job.jobType,
           status: job.status,
           scheduledFor: job.scheduledFor?.toISODate() ?? null,
+          scheduledUntil: job.scheduledUntil?.toISODate() ?? null,
+          notes: job.notes,
           completedAt: job.completedAt,
           completedByName: job.completer ? nameOf(job.completer) : null,
           planId: job.planId,

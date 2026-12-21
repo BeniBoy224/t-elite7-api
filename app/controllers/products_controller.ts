@@ -88,7 +88,9 @@ export default class ProductsController {
   }
 
   /** Totals for the dashboard. */
-  async summary() {
+  async summary({ auth }: HttpContext) {
+    const user = auth.getUserOrFail()
+    const me = user.fullName?.trim() || user.email
     const [row] = await db
       .from('products')
       .count('* as products')
@@ -111,6 +113,7 @@ export default class ProductsController {
         stockValue: Number(row.stock_value) / 100,
         lowStock: Number(row.low_stock),
         outOfStock: Number(row.out_of_stock),
+        myCheckedOut: await checkedOutTo(me),
       },
     }
   }
@@ -563,4 +566,21 @@ export default class ProductsController {
     await audit(ctx, 'product.image_deleted', { type: 'product', id: product.id })
     return { data: { ...product.serialize(), imageIds: await imageIds(product.id) } }
   }
+}
+
+/** How many items are checked out to one person: loose items plus serial units they hold. */
+async function checkedOutTo(person: string) {
+  const perProduct = await db
+    .from('stock_movements')
+    .whereNull('unit_id')
+    .where('person_name', person)
+    .groupBy('product_id')
+    .select(db.raw('SUM(out_change)::int as qty'))
+  const loose = perProduct.reduce((n, r) => n + Math.max(0, Number(r.qty)), 0)
+  const [units] = await db
+    .from('units')
+    .where('status', 'checked_out')
+    .where('held_by', person)
+    .count('* as n')
+  return loose + Number(units.n)
 }

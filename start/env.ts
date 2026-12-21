@@ -31,6 +31,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   DB_PASSWORD: Env.schema.secret.optional(),
   DB_DATABASE: Env.schema.string(),
   DB_SSL: Env.schema.boolean.optional(),
+  DB_SSL_CA: Env.schema.string.optional(),
 
   // Rate limiting
   LIMITER_STORE: Env.schema.enum(['database', 'memory'] as const),
