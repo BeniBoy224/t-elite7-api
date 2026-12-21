@@ -8,6 +8,32 @@ import type { routes } from './index.ts'
 export type ParamValue = string | number | bigint | boolean
 
 export interface Registry {
+  'privacy': {
+    methods: ["GET","HEAD"]
+    pattern: '/privacy'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/public_pages_controller').default['privacy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/public_pages_controller').default['privacy']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/public_pages_controller').default['privacy']>>>
+    }
+  }
+  'support': {
+    methods: ["GET","HEAD"]
+    pattern: '/support'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/public_pages_controller').default['support']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/public_pages_controller').default['support']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/public_pages_controller').default['support']>>>
+    }
+  }
   'auth.login': {
     methods: ["POST"]
     pattern: '/api/v1/auth/login'

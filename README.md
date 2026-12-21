@@ -45,7 +45,7 @@ node ace test
 
 ## Security features
 
-- **Authentication on every route** apart from `POST /api/v1/auth/login`. Opaque bearer tokens are stored hashed in the database and expire (`TOKEN_EXPIRES_IN`, default 12 hours). Signing out deletes the token.
+- **Authentication on every route** apart from signing in and the public `/privacy` and `/support` pages. Opaque bearer tokens are stored hashed in the database and expire (`TOKEN_EXPIRES_IN`, default 12 hours). Signing out deletes the token.
 - **No public sign-up.** Only users with the "Users: Add" permission create accounts.
 - **Permissions on every route.** Each section (stock, check in/out, tracker, customers, assets, jobs, maintenance, reports, exports, users, groups, audit log) has its own permissions such as `stock.view`, `stock.edit`, `stock.prices`, `stock.delete`. The full list is in `app/services/permission_service.ts` (also `GET permissions/catalogue`). Users get permissions from their **groups** (a user can be in several; they get everything those groups give) plus **individual settings** that allow or deny one permission for that user. Groups marked *full access* can do everything. Default groups: Owner and Admin (full access), Sales, Engineer and Staff (what the old staff role could do). The API refuses any change that would leave no active user in a full access group, so nobody gets locked out.
 - **Passwords** hashed with scrypt. Minimum 12 characters with a letter and a number.
@@ -67,7 +67,7 @@ node ace test
 
 ## API overview
 
-All routes are under `/api/v1` and return JSON. Send `Authorization: Bearer <token>`.
+All routes are under `/api/v1` and return JSON, except the public web pages `/privacy` and `/support` (text in `app/services/privacy_policy.ts` and `support_page.ts`, name and contact email in `public_page.ts`). Send `Authorization: Bearer <token>`.
 
 | Method | Path | Notes |
 | --- | --- | --- |

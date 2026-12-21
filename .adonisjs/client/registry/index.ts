@@ -8,6 +8,18 @@ export type { Route, Path } from './schema.d.ts'
 const placeholder: any = {}
 
 const routes = {
+  'privacy': {
+    methods: ["GET","HEAD"],
+    pattern: '/privacy',
+    tokens: [[0,"privacy"]],
+    types: placeholder as Registry['privacy']['types'],
+  },
+  'support': {
+    methods: ["GET","HEAD"],
+    pattern: '/support',
+    tokens: [[0,"support"]],
+    types: placeholder as Registry['support']['types'],
+  },
   'auth.login': {
     methods: ["POST"],
     pattern: '/api/v1/auth/login',
