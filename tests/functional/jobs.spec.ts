@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
-import { createUser } from '../helpers.js'
+import { createUser, tokenFor } from '../helpers.js'
 import Customer from '#models/customer'
 
 const PNG =
@@ -277,5 +277,94 @@ test.group('Jobs', (group) => {
     assert.equal(record.partsUnderWarranty, 1)
     assert.equal(record.fittedParts[0].productName, 'Drive belt')
     assert.equal(record.fittedParts[0].warrantyExpires, part.warrantyExpires)
+  })
+
+  test('a job can run over several days, cover several machines and be "Other" with notes', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createUser({
+      email: 'a@example.com',
+      password: 'CorrectHorse123',
+      role: 'admin',
+    })
+    const token = await tokenFor(admin)
+    const customer = await Customer.create({ name: 'Acme Boards' })
+    const other = await Customer.create({ name: 'Other Co' })
+    const asset = async (customerId: number, name: string) => {
+      const res = await client.post('/api/v1/assets').bearerToken(token).json({ customerId, name })
+      return (res.body() as any).data.id as number
+    }
+    const press1 = await asset(customer.id, 'Press 1')
+    const press2 = await asset(customer.id, 'Press 2')
+    const elsewhere = await asset(other.id, 'Not ours')
+
+    const created = await client
+      .post('/api/v1/jobs')
+      .bearerToken(token)
+      .json({
+        title: 'Line move',
+        jobType: 'other',
+        customerId: customer.id,
+        machineIds: [press2, press1],
+        scheduledFor: '2026-12-21',
+        scheduledUntil: '2026-12-25',
+        notes: 'Long notes '.repeat(1000),
+      })
+    created.assertStatus(201)
+    const job = (created.body() as any).data
+    assert.equal(job.jobType, 'other')
+    assert.equal(job.scheduledFor, '2026-12-21')
+    assert.equal(job.scheduledUntil, '2026-12-25')
+    assert.lengthOf(job.notes, 10999) // trimmed
+    assert.deepEqual(
+      job.machines.map((m: any) => m.id),
+      [press2, press1]
+    )
+    assert.equal(job.machineId, press2)
+    assert.equal(job.machineName, 'Press 2, Press 1')
+
+    // End before start, or a machine from another company, are refused.
+    const backwards = await client
+      .put(`/api/v1/jobs/${job.id}`)
+      .bearerToken(token)
+      .json({ scheduledUntil: '2026-12-20' })
+    backwards.assertStatus(422)
+    const wrong = await client
+      .put(`/api/v1/jobs/${job.id}`)
+      .bearerToken(token)
+      .json({ machineIds: [press1, elsewhere] })
+    wrong.assertStatus(422)
+
+    // Both machines list the job; the filter finds it by either one.
+    for (const id of [press1, press2]) {
+      const list = await client.get(`/api/v1/jobs?machineId=${id}`).bearerToken(token)
+      assert.deepEqual(
+        (list.body() as any).data.map((j: any) => j.id),
+        [job.id]
+      )
+      const record = await client.get(`/api/v1/assets/${id}`).bearerToken(token)
+      assert.equal((record.body() as any).data.history[0].id, job.id)
+      assert.equal((record.body() as any).data.jobs, 1)
+    }
+
+    // Dropping a machine and making it a one-day job.
+    const updated = await client
+      .put(`/api/v1/jobs/${job.id}`)
+      .bearerToken(token)
+      .json({ machineIds: [press1], scheduledUntil: '2026-12-21' })
+    updated.assertStatus(200)
+    const after = (updated.body() as any).data
+    assert.deepEqual(after.machines, [{ id: press1, name: 'Press 1' }])
+    assert.isNull(after.scheduledUntil)
+    const gone = await client.get(`/api/v1/jobs?machineId=${press2}`).bearerToken(token)
+    assert.lengthOf((gone.body() as any).data, 0)
+
+    // The old single machineId field still works.
+    const single = await client
+      .put(`/api/v1/jobs/${job.id}`)
+      .bearerToken(token)
+      .json({ machineId: press2 })
+    assert.deepEqual((single.body() as any).data.machines, [{ id: press2, name: 'Press 2' }])
   })
 })

@@ -122,6 +122,17 @@ export class GroupSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class JobMachineSchema extends BaseModel {
+  static $columns = ['jobId', 'machineId', 'position'] as const
+  $columns = JobMachineSchema.$columns
+  @column({ isPrimary: true })
+  declare jobId: number
+  @column()
+  declare machineId: number
+  @column()
+  declare position: number
+}
+
 export class JobPartSchema extends BaseModel {
   static $columns = ['addedBy', 'barcode', 'createdAt', 'id', 'jobId', 'personName', 'productId', 'productName', 'quantity', 'serialNumber', 'unitId', 'usedAt', 'warrantyExpires', 'warrantyMonths'] as const
   $columns = JobPartSchema.$columns
@@ -165,7 +176,7 @@ export class JobUserSchema extends BaseModel {
 }
 
 export class JobSchema extends BaseModel {
-  static $columns = ['completedAt', 'completedBy', 'createdAt', 'createdBy', 'customerId', 'customerName', 'description', 'id', 'jobType', 'machineId', 'planId', 'scheduledFor', 'sheetAnswers', 'sheetCompletedAt', 'signaturePath', 'signedAt', 'signedByName', 'status', 'title', 'updatedAt'] as const
+  static $columns = ['completedAt', 'completedBy', 'createdAt', 'createdBy', 'customerId', 'customerName', 'description', 'id', 'jobType', 'machineId', 'notes', 'planId', 'scheduledFor', 'scheduledUntil', 'sheetAnswers', 'sheetCompletedAt', 'signaturePath', 'signedAt', 'signedByName', 'status', 'title', 'updatedAt'] as const
   $columns = JobSchema.$columns
   @column.dateTime()
   declare completedAt: DateTime | null
@@ -188,9 +199,13 @@ export class JobSchema extends BaseModel {
   @column()
   declare machineId: number | null
   @column()
+  declare notes: string | null
+  @column()
   declare planId: number | null
   @column.date()
   declare scheduledFor: DateTime | null
+  @column.date()
+  declare scheduledUntil: DateTime | null
   @column()
   declare sheetAnswers: string | null
   @column.dateTime()

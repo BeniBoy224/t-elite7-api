@@ -95,6 +95,7 @@ export async function generateForPlan(
       },
       { client: trx }
     )
+    await job.related('machines').attach({ [machine.id]: { position: 0 } }, trx)
 
     const wanted: number[] = Array.isArray(plan.defaultUserIds) ? plan.defaultUserIds : []
     if (wanted.length) {

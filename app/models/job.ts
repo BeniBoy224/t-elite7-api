@@ -7,7 +7,8 @@ import User from '#models/user'
 import JobPart from '#models/job_part'
 import MaintenancePlan from '#models/maintenance_plan'
 
-export const JOB_TYPES = ['service', 'fix', 'new_install'] as const
+/** "other" is for any other work; it has a big free-text Notes box in the apps. */
+export const JOB_TYPES = ['service', 'fix', 'new_install', 'other'] as const
 export type JobType = (typeof JOB_TYPES)[number]
 
 export const JOB_STATUSES = ['open', 'in_progress', 'completed'] as const
@@ -55,8 +56,13 @@ export default class Job extends JobSchema {
   @belongsTo(() => Customer)
   declare customer: BelongsTo<typeof Customer>
 
+  /** The first machine on the job (kept for planned maintenance and older clients). */
   @belongsTo(() => Machine)
   declare machine: BelongsTo<typeof Machine>
+
+  /** Every machine on the job, in the order they were chosen. */
+  @manyToMany(() => Machine, { pivotTable: 'job_machines', pivotColumns: ['position'] })
+  declare machines: ManyToMany<typeof Machine>
 
   @manyToMany(() => User, { pivotTable: 'job_users' })
   declare people: ManyToMany<typeof User>
