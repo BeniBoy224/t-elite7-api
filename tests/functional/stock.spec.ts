@@ -48,7 +48,7 @@ test.group('Elite7 API', (group) => {
     const token = await login(client, 's@example.com', 'CorrectHorse123')
     const response = await client.get('/api/v1/users/names').bearerToken(token)
     response.assertStatus(200)
-    const names = (response.body() as any as any as any).data
+    const names = (response.body() as any).data
     assert.deepEqual(
       names.map((n: any) => n.name),
       ['Amy Admin', 's@example.com']
@@ -124,7 +124,7 @@ test.group('Elite7 API', (group) => {
       serialNumber: 'SN-1',
     })
     created.assertStatus(201)
-    assert.equal((created.body() as any as any as any).data.costPrice, 10.25)
+    assert.equal((created.body() as any).data.costPrice, 10.25)
 
     // It has a serial number, so it cannot be checked out by quantity.
     const byQty = await client
@@ -132,10 +132,10 @@ test.group('Elite7 API', (group) => {
       .bearerToken(token)
       .json({ barcode: '123456', quantity: 2, personName: 'Jo' })
     byQty.assertStatus(422)
-    assert.include((byQty.body() as any as any as any).errors[0].message, 'Scan the serial number')
+    assert.include((byQty.body() as any).errors[0].message, 'Scan the serial number')
 
     const scanned = await client.get('/api/v1/scan/123456').bearerToken(token)
-    assert.isTrue((scanned.body() as any as any as any).data.product.hasSerials)
+    assert.isTrue((scanned.body() as any).data.product.hasSerials)
 
     // Scanning the serial checks it out, scanning it again checks it back in.
     const out = await client
@@ -167,7 +167,7 @@ test.group('Elite7 API', (group) => {
     unknown.assertStatus(404)
 
     const units = await client.get('/api/v1/units?q=SN-1').bearerToken(token)
-    const unitId = (units.body() as any as any as any).data[0].id
+    const unitId = (units.body() as any).data[0].id
     const broken = await client
       .post(`/api/v1/units/${unitId}/status`)
       .bearerToken(token)
@@ -202,7 +202,7 @@ test.group('Elite7 API', (group) => {
       reorderLevel: 0,
       leadTimeDays: 7,
     })
-    const id = (created.body() as any as any as any).data.id
+    const id = (created.body() as any).data.id
 
     // A real 2x2 PNG.
     const png = Buffer.from(
@@ -218,9 +218,9 @@ test.group('Elite7 API', (group) => {
       .post(`/api/v1/products/${id}/images`)
       .bearerToken(token)
       .file('image', png, { filename: 'b.png' })
-    const ids = (second.body() as any as any as any).data.imageIds as number[]
+    const ids = (second.body() as any).data.imageIds as number[]
     assert.lengthOf(ids, 2)
-    assert.isTrue((second.body() as any as any as any).data.hasImage)
+    assert.isTrue((second.body() as any).data.hasImage)
 
     const picture = await client.get(`/api/v1/products/${id}/images/${ids[1]}`).bearerToken(token)
     picture.assertStatus(200)
@@ -229,11 +229,11 @@ test.group('Elite7 API', (group) => {
     const removed = await client
       .delete(`/api/v1/products/${id}/images/${ids[0]}`)
       .bearerToken(token)
-    assert.deepEqual((removed.body() as any as any as any).data.imageIds, [ids[1]])
+    assert.deepEqual((removed.body() as any).data.imageIds, [ids[1]])
 
     const last = await client.delete(`/api/v1/products/${id}/images/${ids[1]}`).bearerToken(token)
-    assert.deepEqual((last.body() as any as any as any).data.imageIds, [])
-    assert.isFalse((last.body() as any as any as any).data.hasImage)
+    assert.deepEqual((last.body() as any).data.imageIds, [])
+    assert.isFalse((last.body() as any).data.hasImage)
   })
 })
 
@@ -270,14 +270,14 @@ test.group('Pick lists', (group) => {
     }
     const suppliers = await client.get('/api/v1/products/suppliers').bearerToken(token)
     suppliers.assertStatus(200)
-    assert.deepEqual((suppliers.body() as any as any as any).data, ['farnell', 'RS Components'])
+    assert.deepEqual((suppliers.body() as any).data, ['farnell', 'RS Components'])
 
     const customer = await client
       .post('/api/v1/customers')
       .bearerToken(token)
       .json({ name: 'Acme' })
     customer.assertStatus(201)
-    const customerId = (customer.body() as any as any as any).data.id
+    const customerId = (customer.body() as any).data.id
     for (const [name, manufacturer] of [
       ['M1', 'Siemens'],
       ['M2', 'ABB'],
@@ -291,7 +291,7 @@ test.group('Pick lists', (group) => {
     }
     const makers = await client.get('/api/v1/assets/manufacturers').bearerToken(token)
     makers.assertStatus(200)
-    assert.deepEqual((makers.body() as any as any as any).data, ['ABB', 'Siemens'])
+    assert.deepEqual((makers.body() as any).data, ['ABB', 'Siemens'])
   })
   test('bulk check in / out for one person, all or nothing', async ({ client, assert }) => {
     const user = await createUser({
