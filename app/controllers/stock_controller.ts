@@ -3,6 +3,8 @@ import Unit from '#models/unit'
 import Customer from '#models/customer'
 import Machine from '#models/machine'
 import StockMovement from '#models/stock_movement'
+import Job from '#models/job'
+import JobPart from '#models/job_part'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -24,6 +26,7 @@ import {
   type Actor,
 } from '#services/stock_service'
 import { audit } from '#services/audit_service'
+import { authorize } from '#services/permission_service'
 
 async function validateCustomerMachine(customerId?: number | null, machineId?: number | null) {
   if (customerId) await Customer.findOrFail(customerId)
@@ -222,10 +225,23 @@ export default class StockController {
    */
   async bulk(ctx: HttpContext) {
     const payload = await ctx.request.validateUsing(bulkCheckValidator)
+    const userId = ctx.auth.getUserOrFail().id
+
+    // Checking out to a job: the items go on the job as parts, taken from
+    // what this person now has checked out (used when the job is completed).
+    let job: Job | null = null
+    if (payload.jobId) {
+      await authorize(ctx, 'jobs.edit', 'You do not have permission to add parts to jobs')
+      job = await Job.findOrFail(payload.jobId)
+      if (job.isCompleted) {
+        throw new Exception('That job is completed and locked', { status: 422 })
+      }
+    }
+    const reference = job ? `JOB-${String(job.id).padStart(4, '0')}` : null
     const actor = {
-      userId: ctx.auth.getUserOrFail().id,
+      userId,
       personName: payload.personName,
-      notes: payload.notes,
+      notes: payload.notes ?? (job ? `${reference}: ${job.title}` : null),
     }
 
     const seen = new Set<string>()
@@ -271,13 +287,34 @@ export default class StockController {
         try {
           const result = out
             ? await checkOutItem(trx, item, quantity, actor)
-            : await checkInItem(trx, item, quantity, actor)
+            : await checkInItem(trx, item, quantity, { ...actor, notes: payload.notes })
+          if (out && job) {
+            await JobPart.create(
+              {
+                jobId: job.id,
+                productId: result.product.id,
+                unitId: result.unit?.id ?? null,
+                productName: result.product.name,
+                barcode: result.product.barcode,
+                serialNumber: result.unit?.serialNumber ?? null,
+                quantity,
+                personName: payload.personName,
+                warrantyMonths: result.product.warrantyMonths,
+                addedBy: userId,
+              },
+              { client: trx }
+            )
+          }
           done.push({ ...result, quantity, action: out ? 'check_out' : 'check_in' })
         } catch (error) {
           throw new Exception(`${label}: ${(error as Error).message}`, {
             status: (error as Exception).status ?? 422,
           })
         }
+      }
+      if (job && job.status === 'open' && done.some((d) => d.action === 'check_out')) {
+        job.status = 'in_progress'
+        await job.useTransaction(trx).save()
       }
       return done
     })
@@ -300,6 +337,7 @@ export default class StockController {
         checkedOut: results
           .filter((r) => r.action === 'check_out')
           .reduce((n, r) => n + r.quantity, 0),
+        job: job ? { id: job.id, reference, title: job.title } : null,
         checkedIn: results
           .filter((r) => r.action === 'check_in')
           .reduce((n, r) => n + r.quantity, 0),
