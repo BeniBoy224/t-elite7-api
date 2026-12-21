@@ -32,6 +32,10 @@ AdonisJS 7 + PostgreSQL. Node.js 24 or newer is required.
 
 The API listens on `http://HOST:PORT` from `.env` (port 3333 by default). Point the desktop app's "Server" box at it.
 
+## Deploying to the server
+
+Pushing to `main` tests the API and deploys it to the DigitalOcean Droplet with GitHub Actions. One-time setup and how it works: [deploy/README.md](deploy/README.md).
+
 ## Running tests
 
 ```powershell

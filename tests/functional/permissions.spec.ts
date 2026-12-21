@@ -16,8 +16,8 @@ test.group('Permissions', (group) => {
     const token = await tokenFor(user)
     const me = await client.get('/api/v1/auth/me').bearerToken(token)
     me.assertStatus(200)
-    assert.deepEqual(me.body().data.permissions, ['stock.view'])
-    assert.isFalse(me.body().data.fullAccess)
+    assert.deepEqual((me.body() as any).data.permissions, ['stock.view'])
+    assert.isFalse((me.body() as any).data.fullAccess)
   })
 
   test('routes are checked against permissions', async ({ client, assert }) => {
@@ -42,7 +42,7 @@ test.group('Permissions', (group) => {
       leadTimeDays: 1,
     })
     created.assertStatus(201)
-    const id = created.body().data.id
+    const id = (created.body() as any).data.id
 
     const status = async (method: 'get' | 'delete', url: string) => {
       const response = await client[method](url).bearerToken(eng)
@@ -93,11 +93,11 @@ test.group('Permissions', (group) => {
       .put(`/api/v1/users/${user.id}/permissions`)
       .bearerToken(token)
       .json({
-        groupIds: [g1.body().data.id, g2.body().data.id],
+        groupIds: [(g1.body() as any).data.id, (g2.body() as any).data.id],
         overrides: { 'jobs.view': false, 'stock.delete': true },
       })
     set.assertStatus(200)
-    assert.deepEqual(set.body().data.permissions, [
+    assert.deepEqual((set.body() as any).data.permissions, [
       'stock.view',
       'stock.delete',
       'customers.view',
@@ -105,14 +105,14 @@ test.group('Permissions', (group) => {
     ])
 
     const groups = await client.get('/api/v1/groups').bearerToken(token)
-    const viewers = groups.body().data.find((g: any) => g.name === 'Viewers')
+    const viewers = (groups.body() as any).data.find((g: any) => g.name === 'Viewers')
     assert.deepEqual(
       viewers.users.map((u: any) => u.id),
       [user.id]
     )
 
     const catalogue = await client.get('/api/v1/permissions/catalogue').bearerToken(token)
-    assert.equal(catalogue.body().data[0].key, 'stock')
+    assert.equal((catalogue.body() as any).data[0].key, 'stock')
     assert.isAbove(owner.id, 0)
   })
 
@@ -120,7 +120,7 @@ test.group('Permissions', (group) => {
     const owner = await createUser({ email: 'o@example.com', password: PW, role: 'admin' })
     const token = await tokenFor(owner)
     const groups = await client.get('/api/v1/groups').bearerToken(token)
-    const admin = groups.body().data.find((g: any) => g.name === 'Admin')
+    const admin = (groups.body() as any).data.find((g: any) => g.name === 'Admin')
 
     const off = await client
       .put(`/api/v1/groups/${admin.id}`)
@@ -148,13 +148,13 @@ test.group('Permissions', (group) => {
         groupIds: [admin.id],
       })
     other.assertStatus(201)
-    assert.isTrue(other.body().data.fullAccess)
+    assert.isTrue((other.body() as any).data.fullAccess)
     const moved = await client
       .put(`/api/v1/users/${owner.id}/permissions`)
       .bearerToken(token)
       .json({ groupIds: [] })
     moved.assertStatus(200)
-    assert.deepEqual(moved.body().data.permissions, [])
+    assert.deepEqual((moved.body() as any).data.permissions, [])
   })
 
   test('users without permission rights cannot pick groups', async ({ client }) => {
