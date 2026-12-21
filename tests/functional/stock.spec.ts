@@ -56,6 +56,59 @@ test.group('Elite7 API', (group) => {
     assert.notProperty(names[0], 'email')
   })
 
+  test('home summary counts only what is checked out to me', async ({ client, assert }) => {
+    const user = await createUser({
+      email: 'a@example.com',
+      password: 'CorrectHorse123',
+      role: 'admin',
+      fullName: 'Amy Admin',
+    })
+    const token = await tokenFor(user)
+    const p1 = await client.post('/api/v1/products').bearerToken(token).json({
+      barcode: 'LOOSE',
+      name: 'Fuse',
+      costPrice: 1,
+      customerPrice: 2,
+      quantity: 10,
+      reorderLevel: 0,
+      leadTimeDays: 7,
+    })
+    p1.assertStatus(201)
+    await client.post('/api/v1/products').bearerToken(token).json({
+      barcode: 'SER',
+      name: 'Board',
+      costPrice: 1,
+      customerPrice: 2,
+      quantity: 1,
+      reorderLevel: 0,
+      leadTimeDays: 7,
+      serialNumber: 'SN-9',
+    })
+    const outMe = await client
+      .post('/api/v1/stock/check-out')
+      .bearerToken(token)
+      .json({ barcode: 'LOOSE', quantity: 3, personName: 'Amy Admin' })
+    outMe.assertStatus(200)
+    const outJo = await client
+      .post('/api/v1/stock/check-out')
+      .bearerToken(token)
+      .json({ barcode: 'LOOSE', quantity: 4, personName: 'Jo' })
+    outJo.assertStatus(200)
+    await client
+      .post('/api/v1/stock/check-in')
+      .bearerToken(token)
+      .json({ barcode: 'LOOSE', quantity: 1, personName: 'Amy Admin' })
+    await client
+      .post('/api/v1/stock/toggle')
+      .bearerToken(token)
+      .json({ serialNumber: 'SN-9', personName: 'Amy Admin' })
+
+    const summary = await client.get('/api/v1/products/summary').bearerToken(token)
+    summary.assertStatus(200)
+    assert.equal(summary.body().data.checkedOut, 7)
+    assert.equal(summary.body().data.myCheckedOut, 3)
+  })
+
   test('stock check out, tracker timeline and low stock reminder', async ({ client, assert }) => {
     await createUser({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
     const token = await login(client, 'a@example.com', 'CorrectHorse123')
