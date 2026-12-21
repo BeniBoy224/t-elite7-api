@@ -265,6 +265,15 @@ test.group('Assets and planned maintenance', (group) => {
     ).assertStatus(201)
     await finishJob(client, token, jobId)
 
+    ;(
+      await client.post('/api/v1/users').bearerToken(admin).json({
+        email: 'pc@example.com',
+        password: 'CorrectHorse123',
+        fullName: 'Workshop PC',
+        accountType: 'shared_pc',
+      })
+    ).assertStatus(201)
+
     const res = await client.get('/api/v1/reports/overview').bearerToken(token)
     res.assertStatus(200)
     const r = (res.body() as any).data
@@ -275,6 +284,11 @@ test.group('Assets and planned maintenance', (group) => {
     assert.equal(r.parts.top[0].name, 'Fuse')
     assert.equal(r.stock.unitsOnHand, 6)
     assert.equal(r.stock.stockCost, 9)
+    // Only engineers: no admins and no shared PC sign-ins.
+    assert.deepEqual(
+      r.engineers.map((e: any) => e.name),
+      ['Eve Engineer']
+    )
     const eve = r.engineers.find((e: any) => e.userId === engineer.id)
     assert.equal(eve.completedJobs, 1)
     assert.equal(eve.hoursOnSite, 2.5)

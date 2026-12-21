@@ -113,7 +113,20 @@ export default class ReportsController {
     }
 
     // ---------- Engineer workload ----------
-    const users = await db.from('users').where('is_active', true).select('id', 'full_name', 'email')
+    // Admins (anyone in a full-access group) and shared PC sign-ins are left out.
+    const users = await db
+      .from('users')
+      .where('is_active', true)
+      .where('account_type', 'person')
+      .whereNotIn(
+        'id',
+        db
+          .from('user_groups')
+          .join('groups', 'groups.id', 'user_groups.group_id')
+          .where('groups.all_access', true)
+          .select('user_groups.user_id')
+      )
+      .select('id', 'full_name', 'email')
     const openByUser = await db
       .from('job_users')
       .join('jobs', 'jobs.id', 'job_users.job_id')
