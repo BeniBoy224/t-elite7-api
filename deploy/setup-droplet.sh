@@ -26,6 +26,10 @@
 # Safe to run again: it keeps an existing .env and deploy key.
 set -euo pipefail
 
+# Keep a log, and say exactly where it stopped if anything fails
+exec > >(tee -a /var/log/elite7-setup.log) 2>&1
+trap 'echo "!! Setup stopped at line $LINENO: $BASH_COMMAND (full log: /var/log/elite7-setup.log)" >&2' ERR
+
 DB="${DB:-managed}"
 DOMAIN="${DOMAIN-t-elite7-api.bltlabs.co.uk}"
 EMAIL="${EMAIL:-}"
@@ -88,6 +92,7 @@ fi
 # A 1 GB Droplet can run out of memory during npm ci; add 2 GB of swap once
 if [ "$(swapon --show --noheadings | wc -l)" -eq 0 ]; then
   echo "==> Adding a 2 GB swap file"
+  rm -f /swapfile
   fallocate -l 2G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=2048
   chmod 600 /swapfile
   mkswap /swapfile >/dev/null
@@ -271,12 +276,13 @@ ufw --force enable >/dev/null
 
 if [ -n "$DOMAIN" ]; then
   echo "==> HTTPS certificate for $DOMAIN"
-  apt-get install -yq certbot python3-certbot-nginx
   if [ -n "$EMAIL" ]; then contact=(-m "$EMAIL"); else contact=(--register-unsafely-without-email); fi
-  if certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos --redirect "${contact[@]}"; then
+  # Never stops the setup: everything else works over HTTP until the certificate is sorted
+  if apt-get install -yq certbot python3-certbot-nginx && certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos --redirect "${contact[@]}"; then
     echo "    HTTPS is on and renews by itself"
   else
-    echo "!! Could not get a certificate. Check that $DOMAIN points at this Droplet, then run:"
+    echo "!! Could not get a certificate. Check that $DOMAIN points at this Droplet"
+    echo "!! (in Cloudflare set it to DNS only, grey cloud, while doing this), then run:"
     echo "!!   sudo certbot --nginx -d $DOMAIN --redirect"
   fi
 fi
