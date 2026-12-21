@@ -9,6 +9,8 @@
 #   - Node.js 24, a "deploy" user for GitHub Actions, the elite7-api systemd service
 #   - nginx in front of the API, with a free Let's Encrypt HTTPS certificate for DOMAIN
 #   - firewall: only SSH, HTTP and HTTPS open
+#   - a 2 GB swap file if there is none (1 GB Droplets run out of memory installing packages),
+#     and working DNS (1.1.1.1 / 8.8.8.8) if the Droplet can't look up names
 #   - /srv/elite7-api/shared/.env with the database settings, uploads on the Volume
 #
 # Settings (all optional, as environment variables):
@@ -71,6 +73,28 @@ if [ "$DB" = managed ] && [ ! -f "$ENV_FILE" ]; then
     echo "including the BEGIN and END lines, then press Enter and Ctrl-D:"
     CA_TEXT="$(cat)"
   fi
+fi
+
+echo "==> Checking DNS"
+if ! getent hosts deb.nodesource.com >/dev/null; then
+  echo "    Can't look up names, pointing DNS at 1.1.1.1 and 8.8.8.8"
+  mkdir -p /etc/systemd/resolved.conf.d
+  printf '[Resolve]\nDNS=1.1.1.1 8.8.8.8\nFallbackDNS=1.0.0.1 8.8.4.4\n' > /etc/systemd/resolved.conf.d/elite7-dns.conf
+  systemctl restart systemd-resolved || true
+  sleep 2
+  getent hosts deb.nodesource.com >/dev/null || { echo "DNS still not working, check the Droplet's network" >&2; exit 1; }
+fi
+
+# A 1 GB Droplet can run out of memory during npm ci; add 2 GB of swap once
+if [ "$(swapon --show --noheadings | wc -l)" -eq 0 ]; then
+  echo "==> Adding a 2 GB swap file"
+  fallocate -l 2G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=2048
+  chmod 600 /swapfile
+  mkswap /swapfile >/dev/null
+  swapon /swapfile
+  grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  sysctl -q vm.swappiness=10
+  echo 'vm.swappiness=10' > /etc/sysctl.d/99-elite7-swap.conf
 fi
 
 echo "==> Installing packages"
