@@ -99,6 +99,7 @@ jobs:
           SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DROPLET_KNOWN_HOSTS }}
           HOST: ${{ secrets.DROPLET_HOST }}
+          PORT: ${{ secrets.DROPLET_SSH_PORT || '22' }}
         run: |
           if [ -z "$SSH_KEY" ] || [ -z "$HOST" ]; then
             echo "::error::Add the DROPLET_HOST and DROPLET_SSH_KEY secrets (see deploy/README.md)"
@@ -111,11 +112,12 @@ jobs:
             printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           else
             echo "::warning::DROPLET_KNOWN_HOSTS is not set, trusting the Droplet's key on first sight"
-            ssh-keyscan -H "$HOST" > ~/.ssh/known_hosts
+            ssh-keyscan -p "$PORT" -H "$HOST" > ~/.ssh/known_hosts
           fi
           cat > ~/.ssh/config <<EOF
           Host droplet
             HostName $HOST
+            Port $PORT
             User ${{ secrets.DROPLET_USER || 'deploy' }}
             IdentityFile ~/.ssh/deploy_key
             IdentitiesOnly yes

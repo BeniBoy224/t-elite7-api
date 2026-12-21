@@ -55,7 +55,9 @@ GitHub > `t-elite7-api` > **Settings** > **Secrets and variables** > **Actions**
 | `DROPLET_SSH_KEY` | The private key, including the `-----BEGIN` and `-----END` lines |
 | `DROPLET_KNOWN_HOSTS` | The host key line, so GitHub can be sure it is talking to your Droplet |
 
-Optional: `DROPLET_USER` if you log in as someone other than `deploy`.
+Optional: `DROPLET_SSH_PORT` if SSH runs on a port other than 22, and `DROPLET_USER` if you log in as someone other than `deploy`.
+
+Use the Droplet's **IP address** for `DROPLET_HOST`, not a Cloudflare-proxied name: Cloudflare's proxy doesn't pass SSH. If SSH runs on another port, the `DROPLET_KNOWN_HOSTS` line must be written as `[IP]:PORT ssh-ed25519 ...`.
 
 ### 3. First deploy
 
