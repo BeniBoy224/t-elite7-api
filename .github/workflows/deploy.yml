@@ -1,6 +1,7 @@
 # Tests the API, then deploys it to the DigitalOcean Droplet.
 #
 # Runs on every push to main, or by hand from the Actions tab ("Run workflow").
+# Pull requests into main only run the tests, so problems show up before merging.
 # One-time Droplet setup and the GitHub secrets it needs are in deploy/README.md.
 
 name: Deploy API
@@ -8,12 +9,15 @@ name: Deploy API
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 # Never run two deploys at once; a newer push waits for the running one.
+# Pull request runs get their own group per PR.
 concurrency:
-  group: deploy-production
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || 'deploy-production' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -64,6 +68,7 @@ jobs:
 
   deploy:
     needs: test
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
