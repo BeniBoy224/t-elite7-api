@@ -4,6 +4,7 @@ type ParamValue = string | number | bigint | boolean
 
 export type ScannedRoutes = {
   ALL: {
+    'privacy': { paramsTuple?: []; params?: {} }
     'auth.login': { paramsTuple?: []; params?: {} }
     'auth.resume': { paramsTuple?: []; params?: {} }
     'auth.sharedPc.people': { paramsTuple?: []; params?: {} }
@@ -117,46 +118,8 @@ export type ScannedRoutes = {
     'exports.maintenance': { paramsTuple?: []; params?: {} }
     'exports.jobs': { paramsTuple?: []; params?: {} }
   }
-  POST: {
-    'auth.login': { paramsTuple?: []; params?: {} }
-    'auth.resume': { paramsTuple?: []; params?: {} }
-    'auth.sharedPc.people': { paramsTuple?: []; params?: {} }
-    'auth.sharedPc.signIn': { paramsTuple?: []; params?: {} }
-    'auth.sharedPc.setPin': { paramsTuple?: []; params?: {} }
-    'auth.sharedPc.remove': { paramsTuple?: []; params?: {} }
-    'auth.logout': { paramsTuple?: []; params?: {} }
-    'auth.refresh': { paramsTuple?: []; params?: {} }
-    'auth.sharedPc.register': { paramsTuple?: []; params?: {} }
-    'auth.remember': { paramsTuple?: []; params?: {} }
-    'users.store': { paramsTuple?: []; params?: {} }
-    'groups.store': { paramsTuple?: []; params?: {} }
-    'products.bulk_add': { paramsTuple?: []; params?: {} }
-    'products.store': { paramsTuple?: []; params?: {} }
-    'products.adjust': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'products.order': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'products.receive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'products.image.upload': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'products.images.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'stock.check_out': { paramsTuple?: []; params?: {} }
-    'stock.check_in': { paramsTuple?: []; params?: {} }
-    'stock.toggle': { paramsTuple?: []; params?: {} }
-    'stock.bulk': { paramsTuple?: []; params?: {} }
-    'units.store': { paramsTuple?: []; params?: {} }
-    'units.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'units.assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'units.notes': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'customers.store': { paramsTuple?: []; params?: {} }
-    'customers.machines.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'jobs.store': { paramsTuple?: []; params?: {} }
-    'jobs.parts.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'jobs.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'jobs.reopen': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'assets.store': { paramsTuple?: []; params?: {} }
-    'maintenance.store': { paramsTuple?: []; params?: {} }
-    'maintenance.run': { paramsTuple?: []; params?: {} }
-    'maintenance.generate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-  }
   GET: {
+    'privacy': { paramsTuple?: []; params?: {} }
     'health': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.devices': { paramsTuple?: []; params?: {} }
@@ -206,6 +169,7 @@ export type ScannedRoutes = {
     'exports.jobs': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
+    'privacy': { paramsTuple?: []; params?: {} }
     'health': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.devices': { paramsTuple?: []; params?: {} }
@@ -253,6 +217,45 @@ export type ScannedRoutes = {
     'exports.assets': { paramsTuple?: []; params?: {} }
     'exports.maintenance': { paramsTuple?: []; params?: {} }
     'exports.jobs': { paramsTuple?: []; params?: {} }
+  }
+  POST: {
+    'auth.login': { paramsTuple?: []; params?: {} }
+    'auth.resume': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.people': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.signIn': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.setPin': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.remove': { paramsTuple?: []; params?: {} }
+    'auth.logout': { paramsTuple?: []; params?: {} }
+    'auth.refresh': { paramsTuple?: []; params?: {} }
+    'auth.sharedPc.register': { paramsTuple?: []; params?: {} }
+    'auth.remember': { paramsTuple?: []; params?: {} }
+    'users.store': { paramsTuple?: []; params?: {} }
+    'groups.store': { paramsTuple?: []; params?: {} }
+    'products.bulk_add': { paramsTuple?: []; params?: {} }
+    'products.store': { paramsTuple?: []; params?: {} }
+    'products.adjust': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'products.order': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'products.receive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'products.image.upload': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'products.images.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'stock.check_out': { paramsTuple?: []; params?: {} }
+    'stock.check_in': { paramsTuple?: []; params?: {} }
+    'stock.toggle': { paramsTuple?: []; params?: {} }
+    'stock.bulk': { paramsTuple?: []; params?: {} }
+    'units.store': { paramsTuple?: []; params?: {} }
+    'units.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'units.assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'units.notes': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customers.store': { paramsTuple?: []; params?: {} }
+    'customers.machines.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'jobs.store': { paramsTuple?: []; params?: {} }
+    'jobs.parts.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'jobs.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'jobs.reopen': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'assets.store': { paramsTuple?: []; params?: {} }
+    'maintenance.store': { paramsTuple?: []; params?: {} }
+    'maintenance.run': { paramsTuple?: []; params?: {} }
+    'maintenance.generate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   PUT: {
     'auth.password': { paramsTuple?: []; params?: {} }

@@ -13,6 +13,7 @@ export const controllers = {
   Groups: () => import('#controllers/groups_controller'),
   Jobs: () => import('#controllers/jobs_controller'),
   Maintenance: () => import('#controllers/maintenance_controller'),
+  Privacy: () => import('#controllers/privacy_controller'),
   Products: () => import('#controllers/products_controller'),
   Reports: () => import('#controllers/reports_controller'),
   SharedPcs: () => import('#controllers/shared_pcs_controller'),

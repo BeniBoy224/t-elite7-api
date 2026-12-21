@@ -6,6 +6,7 @@
 | Every route requires a valid bearer token except the sign-in routes:
 | auth/login, auth/resume (laptop that keeps someone signed in) and the
 | shared PC routes (the PC proves itself with its secret, people with a PIN).
+| The privacy policy page (/privacy) is public.
 | All routes are rate limited.
 |
 */
@@ -35,9 +36,12 @@ const CUSTOMER_LOOKUP = [
 ]
 const ASSET_LOOKUP = ['assets.view', 'jobs.view', 'maintenance.view']
 
+// Public web page: Apple needs its address for TestFlight and the App Store.
+router.get('/privacy', [controllers.Privacy, 'show']).use(ipThrottle).as('privacy')
+
 router
   .group(() => {
-    // The only unauthenticated routes.
+    // The only unauthenticated API routes.
     router
       .post('auth/login', [controllers.AccessTokens, 'store'])
       .use(authThrottle)
