@@ -1,0 +1,132 @@
+# Tests the API, then deploys it to the DigitalOcean Droplet.
+#
+# Runs on every push to main, or by hand from the Actions tab ("Run workflow").
+# One-time Droplet setup and the GitHub secrets it needs are in deploy/README.md.
+
+name: Deploy API
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never run two deploys at once; a newer push waits for the running one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: elite7
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: elite7_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U elite7"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Create .env for tests
+        run: |
+          cp .env.example .env
+          sed -i \
+            -e 's/^NODE_ENV=.*/NODE_ENV=test/' \
+            -e "s/^APP_KEY=.*/APP_KEY=$(openssl rand -hex 32)/" \
+            -e 's/^DB_PASSWORD=.*/DB_PASSWORD=ci-password/' \
+            .env
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Tests
+        run: node ace test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Build
+        run: node ace build
+
+      - name: Package release
+        id: pkg
+        run: |
+          release="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
+          cp deploy/remote-deploy.sh build/remote-deploy.sh
+          echo "$GITHUB_SHA" > build/REVISION
+          tar -czf "$release.tgz" -C build .
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DROPLET_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DROPLET_HOST }}
+        run: |
+          if [ -z "$SSH_KEY" ] || [ -z "$HOST" ]; then
+            echo "::error::Add the DROPLET_HOST and DROPLET_SSH_KEY secrets (see deploy/README.md)"
+            exit 1
+          fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$KNOWN_HOSTS" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::DROPLET_KNOWN_HOSTS is not set, trusting the Droplet's key on first sight"
+            ssh-keyscan -H "$HOST" > ~/.ssh/known_hosts
+          fi
+          cat > ~/.ssh/config <<EOF
+          Host droplet
+            HostName $HOST
+            User ${{ secrets.DROPLET_USER || 'deploy' }}
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+
+      - name: Upload release
+        run: scp "${{ steps.pkg.outputs.release }}.tgz" droplet:/srv/elite7-api/incoming/
+
+      - name: Install, migrate and restart
+        run: |
+          ssh droplet "mkdir -p /srv/elite7-api/releases/${{ steps.pkg.outputs.release }} \
+            && tar -xzf /srv/elite7-api/incoming/${{ steps.pkg.outputs.release }}.tgz -C /srv/elite7-api/releases/${{ steps.pkg.outputs.release }} \
+            && bash /srv/elite7-api/releases/${{ steps.pkg.outputs.release }}/remote-deploy.sh ${{ steps.pkg.outputs.release }}"
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

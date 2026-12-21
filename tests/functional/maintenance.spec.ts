@@ -12,7 +12,7 @@ const PNG =
 
 async function login(client: any, email: string, password: string) {
   const response = await client.post('/api/v1/auth/login').json({ email, password })
-  return response.body().data.token as string
+  return (response.body() as any).data.token as string
 }
 
 const day = (offset: number) => DateTime.utc().startOf('day').plus({ days: offset }).toISODate()!
@@ -68,7 +68,7 @@ test.group('Assets and planned maintenance', (group) => {
       warrantyExpires: '2099-03-01',
     })
     created.assertStatus(201)
-    const asset = created.body().data
+    const asset = (created.body() as any).data
     assert.equal(asset.installDate, '2024-03-01')
     assert.equal(asset.status, 'active')
     assert.isTrue(asset.underWarranty)
@@ -90,16 +90,16 @@ test.group('Assets and planned maintenance', (group) => {
         machineId: asset.id,
         userIds: [engineer.id],
       })
-    await finishJob(client, token, (job.body() as any).data.id)
+    await finishJob(client, token, (job.body() as any as any).data.id)
 
     const list = await client.get('/api/v1/assets?q=yamaha').bearerToken(token)
-    assert.equal(list.body().data.length, 1)
-    assert.equal(list.body().data[0].jobs, 1)
-    assert.isNotNull(list.body().data[0].lastServiceAt)
+    assert.equal((list.body() as any).data.length, 1)
+    assert.equal((list.body() as any).data[0].jobs, 1)
+    assert.isNotNull((list.body() as any).data[0].lastServiceAt)
 
     const show = await client.get(`/api/v1/assets/${asset.id}`).bearerToken(token)
     show.assertStatus(200)
-    const d = show.body().data
+    const d = (show.body() as any).data
     assert.equal(d.customerName, 'Acme Boards')
     assert.equal(d.history.length, 1)
     assert.equal(d.history[0].status, 'completed')
@@ -136,7 +136,7 @@ test.group('Assets and planned maintenance', (group) => {
         userIds: [engineer.id],
       })
     created.assertStatus(201)
-    const plan = created.body().data
+    const plan = (created.body() as any).data
     assert.isNull(plan.createdJob)
     assert.equal(plan.state, 'scheduled')
     assert.equal(
@@ -178,17 +178,17 @@ test.group('Assets and planned maintenance', (group) => {
     await finishJob(client, token, job.id)
     const forced = await client.post(`/api/v1/maintenance/${plan.id}/generate`).bearerToken(token)
     forced.assertStatus(200)
-    assert.isNotNull(forced.body().data.createdJob)
+    assert.isNotNull((forced.body() as any).data.createdJob)
 
     const list = await client.get('/api/v1/maintenance').bearerToken(token)
-    assert.equal(list.body().data[0].lastCompleted.id, job.id)
-    assert.equal(list.body().data[0].openJob.id, forced.body().data.createdJob.id)
+    assert.equal((list.body() as any).data[0].lastCompleted.id, job.id)
+    assert.equal((list.body() as any).data[0].openJob.id, (forced.body() as any).data.createdJob.id)
 
     const upcoming = await client.get('/api/v1/maintenance/upcoming?days=400').bearerToken(token)
-    assert.isAtLeast(upcoming.body().data.length, 4)
+    assert.isAtLeast((upcoming.body() as any).data.length, 4)
 
     const jobs = await client.get(`/api/v1/jobs?planId=${plan.id}`).bearerToken(token)
-    assert.equal(jobs.body().meta.total, 2)
+    assert.equal((jobs.body() as any).meta.total, 2)
   })
 
   test('an overdue plan skips missed visits and paused plans make nothing', async ({
@@ -214,7 +214,7 @@ test.group('Assets and planned maintenance', (group) => {
         nextDue: day(-20),
         leadDays: 0,
       })
-    const plan = res.body().data
+    const plan = (res.body() as any).data
     // Made straight away for the missed date, then moved to the next date from today.
     assert.isNotNull(plan.createdJob)
     assert.equal(plan.state, 'overdue')
@@ -232,8 +232,8 @@ test.group('Assets and planned maintenance', (group) => {
         nextDue: day(1),
         isActive: false,
       })
-    assert.isNull(paused.body().data.createdJob)
-    assert.equal(paused.body().data.state, 'paused')
+    assert.isNull((paused.body() as any).data.createdJob)
+    assert.equal((paused.body() as any).data.state, 'paused')
   })
 
   test('the reports overview adds up jobs, people, parts and plans', async ({ client, assert }) => {
@@ -256,7 +256,7 @@ test.group('Assets and planned maintenance', (group) => {
         customerId: customer.id,
         userIds: [engineer.id],
       })
-    const jobId = (job.body() as any).data.id
+    const jobId = (job.body() as any as any).data.id
     ;(
       await client
         .post(`/api/v1/jobs/${jobId}/parts`)
@@ -267,7 +267,7 @@ test.group('Assets and planned maintenance', (group) => {
 
     const res = await client.get('/api/v1/reports/overview').bearerToken(token)
     res.assertStatus(200)
-    const r = res.body().data
+    const r = (res.body() as any).data
     assert.equal(r.jobs.completed, 1)
     assert.equal(r.jobs.created, 1)
     assert.equal(r.parts.totalItems, 4)
