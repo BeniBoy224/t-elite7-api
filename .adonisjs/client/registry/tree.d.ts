@@ -4,10 +4,22 @@ import type { routes } from './index.ts'
 export interface ApiDefinition {
   auth: {
     login: typeof routes['auth.login']
+    resume: typeof routes['auth.resume']
+    sharedPc: {
+      people: typeof routes['auth.sharedPc.people']
+      signIn: typeof routes['auth.sharedPc.signIn']
+      setPin: typeof routes['auth.sharedPc.setPin']
+      remove: typeof routes['auth.sharedPc.remove']
+      register: typeof routes['auth.sharedPc.register']
+    }
     me: typeof routes['auth.me']
     logout: typeof routes['auth.logout']
     refresh: typeof routes['auth.refresh']
     password: typeof routes['auth.password']
+    pin: typeof routes['auth.pin']
+    devices: typeof routes['auth.devices']
+    remember: typeof routes['auth.remember']
+    forgetDevice: typeof routes['auth.forgetDevice']
   }
   health: typeof routes['health']
   users: {
@@ -17,9 +29,16 @@ export interface ApiDefinition {
     update: typeof routes['users.update']
     destroy: typeof routes['users.destroy']
     permissions: typeof routes['users.permissions']
+    devices: typeof routes['users.devices']
+    forgetDevices: typeof routes['users.forgetDevices']
+    forgetDevice: typeof routes['users.forgetDevice']
   }
   permissions: {
     catalogue: typeof routes['permissions.catalogue']
+  }
+  sharedPcs: {
+    index: typeof routes['sharedPcs.index']
+    destroy: typeof routes['sharedPcs.destroy']
   }
   groups: {
     index: typeof routes['groups.index']

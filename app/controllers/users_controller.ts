@@ -9,6 +9,7 @@ import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { Exception } from '@adonisjs/core/exceptions'
 import { audit } from '#services/audit_service'
+import { forgetDevices } from '#controllers/device_logins_controller'
 import {
   accessFor,
   authorize,
@@ -26,6 +27,9 @@ async function publicUser(user: User) {
     isActive: user.isActive,
     lastLoginAt: user.lastLoginAt,
     createdAt: user.createdAt,
+    /** 'person', or 'shared_pc' for an account that only sets up shared PCs. */
+    accountType: user.accountType,
+    hasPin: !!user.pinHash,
     groups: access.groups,
     groupIds: access.groups.map((g) => g.id),
     fullAccess: access.fullAccess,
@@ -73,7 +77,7 @@ export default class UsersController {
    * name, or the email when no full name is set (the name the apps record).
    */
   async names() {
-    const users = await User.query().where('is_active', true)
+    const users = await User.query().where('is_active', true).where('account_type', 'person')
     const list = users
       .map((u) => ({ id: u.id, name: u.fullName?.trim() || u.email }))
       .sort((a, b) => a.name.localeCompare(b.name))
@@ -86,16 +90,30 @@ export default class UsersController {
   }
 
   async store(ctx: HttpContext) {
-    const { groupIds, ...payload } = await ctx.request.validateUsing(createUserValidator)
+    const { groupIds, accountType, ...payload } =
+      await ctx.request.validateUsing(createUserValidator)
+    if (accountType === 'shared_pc' && groupIds?.length) {
+      return ctx.response.unprocessableEntity({
+        errors: [{ message: 'A Shared PC account cannot be in groups' }],
+      })
+    }
     if (groupIds?.length) {
       await authorize(ctx, 'users.permissions', 'You cannot choose groups for users')
     }
     const user = await db.transaction(async (trx) => {
-      const created = await User.create({ ...payload, isActive: true }, { client: trx })
+      const created = await User.create(
+        { ...payload, accountType: accountType ?? 'person', isActive: true },
+        { client: trx }
+      )
       if (groupIds?.length) await setGroups(trx, created.id, groupIds)
       return created
     })
-    await audit(ctx, 'user.created', { type: 'user', id: user.id }, { email: user.email, groupIds })
+    await audit(
+      ctx,
+      'user.created',
+      { type: 'user', id: user.id },
+      { email: user.email, groupIds, accountType }
+    )
     return ctx.response.created({ data: await publicUser(user) })
   }
 
@@ -123,6 +141,7 @@ export default class UsersController {
       for (const token of await User.accessTokens.all(user)) {
         await User.accessTokens.delete(user, token.identifier)
       }
+      await forgetDevices(user.id)
     }
 
     await audit(
@@ -145,6 +164,12 @@ export default class UsersController {
     const overrides = checkOverrides(payload.overrides ?? {})
     const user = await db.transaction(async (trx) => {
       const found = await User.findOrFail(ctx.params.id, { client: trx })
+      if (
+        found.accountType === 'shared_pc' &&
+        (payload.groupIds.length || Object.keys(overrides).length)
+      ) {
+        throw new Exception('A Shared PC account cannot be given permissions', { status: 422 })
+      }
       await setGroups(trx, found.id, payload.groupIds)
       found.permissionOverrides = overrides
       await found.useTransaction(trx).save()

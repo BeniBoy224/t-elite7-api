@@ -21,6 +21,71 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/access_tokens_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'auth.resume': {
+    methods: ["POST"]
+    pattern: '/api/v1/auth/resume'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').resumeValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').resumeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['resume']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['resume']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['resume']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'auth.sharedPc.people': {
+    methods: ["POST"]
+    pattern: '/api/v1/auth/shared-pc/people'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').sharedPcValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').sharedPcValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['people']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['people']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['people']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'auth.sharedPc.signIn': {
+    methods: ["POST"]
+    pattern: '/api/v1/auth/shared-pc/sign-in'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').sharedPinSignInValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').sharedPinSignInValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['signIn']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['signIn']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['signIn']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'auth.sharedPc.setPin': {
+    methods: ["POST"]
+    pattern: '/api/v1/auth/shared-pc/set-pin'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').sharedSetPinValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').sharedSetPinValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['setPin']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['setPin']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['setPin']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'auth.sharedPc.remove': {
+    methods: ["POST"]
+    pattern: '/api/v1/auth/shared-pc/remove'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').sharedPcValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').sharedPcValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['unregister']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['unregister']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['unregister']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'health': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/health'
@@ -84,6 +149,71 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/access_tokens_controller').default['changePassword']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/access_tokens_controller').default['changePassword']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/access_tokens_controller').default['changePassword']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'auth.sharedPc.register': {
+    methods: ["POST"]
+    pattern: '/api/v1/auth/shared-pc'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').registerSharedPcValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').registerSharedPcValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['register']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['register']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['register']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'auth.pin': {
+    methods: ["PUT"]
+    pattern: '/api/v1/auth/pin'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').setPinValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').setPinValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['setPin']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['setPin']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['setPin']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'auth.devices': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/auth/devices'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['mine']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['mine']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['mine']>>>
+    }
+  }
+  'auth.remember': {
+    methods: ["POST"]
+    pattern: '/api/v1/auth/devices'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').rememberDeviceValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').rememberDeviceValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['remember']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['remember']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['remember']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'auth.forgetDevice': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/auth/devices/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetMine']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetMine']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetMine']>>>
     }
   }
   'users.names': {
@@ -175,6 +305,71 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setPermissions']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setPermissions']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/users_controller').default['setPermissions']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'users.devices': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/users/:id/devices'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['ofUser']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['ofUser']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['ofUser']>>>
+    }
+  }
+  'users.forgetDevices': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/users/:id/devices'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetForUser']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetForUser']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetForUser']>>>
+    }
+  }
+  'users.forgetDevice': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/users/:id/devices/:deviceLoginId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; deviceLoginId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetForUser']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetForUser']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetForUser']>>>
+    }
+  }
+  'sharedPcs.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/shared-pcs'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['index']>>>
+    }
+  }
+  'sharedPcs.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/shared-pcs/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['destroy']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/shared_pcs_controller').default['destroy']>>>
     }
   }
   'groups.index': {
