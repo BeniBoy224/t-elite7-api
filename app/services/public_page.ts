@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 /** Shared look and contact details of the public web pages (/privacy, /support). */
 
 /** Who is responsible for the data, and where people write to. Both are public. */
-export const OPERATOR = 'TODO_OPERATOR'
-export const CONTACT_EMAIL = 'TODO_CONTACT_EMAIL'
+export const OPERATOR = 'BLT Labs'
+export const CONTACT_EMAIL = 'ben@bltlabs.co.uk'
 
 const STYLE = `
 :root { color-scheme: light; }
