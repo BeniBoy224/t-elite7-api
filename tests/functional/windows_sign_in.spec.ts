@@ -20,10 +20,10 @@ async function setUpSharedPc(client: any, name = 'Workshop PC') {
   login.assertStatus(200)
   const res = await client
     .post('/api/v1/auth/shared-pc')
-    .bearerToken(login.body().data.token)
+    .bearerToken((login.body() as any).data.token)
     .json({ name })
   res.assertStatus(200)
-  return res.body().data.secret as string
+  return (res.body() as any).data.secret as string
 }
 
 async function withPin(email: string, pin = '4821') {
@@ -52,7 +52,7 @@ test.group('Shared PCs', (group) => {
 
     const people = await client.post('/api/v1/auth/shared-pc/people').json({ secret })
     people.assertStatus(200)
-    const list = people.body().data.people
+    const list = (people.body() as any).data.people
     assert.deepEqual(
       list.map((p: any) => [p.name, p.hasPin]),
       [
@@ -65,8 +65,8 @@ test.group('Shared PCs', (group) => {
       .post('/api/v1/auth/shared-pc/sign-in')
       .json({ secret, userId: ben.id, pin: '4821' })
     signIn.assertStatus(200)
-    const me = await client.get('/api/v1/auth/me').bearerToken(signIn.body().data.token)
-    assert.equal(me.body().data.email, 'ben@example.com')
+    const me = await client.get('/api/v1/auth/me').bearerToken((signIn.body() as any).data.token)
+    assert.equal((me.body() as any).data.email, 'ben@example.com')
 
     // Paul has no PIN: his password once, then he is in with a new PIN
     const noPin = await client
@@ -107,7 +107,7 @@ test.group('Shared PCs', (group) => {
     for (let i = 1; i <= 4; i++) {
       const res = await attempt('0000')
       res.assertStatus(400)
-      assert.equal(res.body().triesLeft, 5 - i)
+      assert.equal((res.body() as any).triesLeft, 5 - i)
     }
     ;(await attempt('0000')).assertStatus(409)
     ;(await attempt('4821')).assertStatus(409)
@@ -132,8 +132,8 @@ test.group('Shared PCs', (group) => {
     const login = await client
       .post('/api/v1/auth/login')
       .json({ email: 'workshop@example.com', password: PASSWORD })
-    const token = login.body().data.token
-    assert.equal(login.body().data.user.accountType, 'shared_pc')
+    const token = (login.body() as any).data.token
+    assert.equal((login.body() as any).data.user.accountType, 'shared_pc')
     ;(await client.get('/api/v1/products').bearerToken(token)).assertStatus(403)
     ;(await client.get('/api/v1/users/names').bearerToken(token)).assertStatus(403)
     ;(await client.get('/api/v1/auth/me').bearerToken(token)).assertStatus(200)
@@ -145,8 +145,8 @@ test.group('Shared PCs', (group) => {
       .json({ name: 'Office PC' })
     const people = await client
       .post('/api/v1/auth/shared-pc/people')
-      .json({ secret: pc.body().data.secret })
-    assert.lengthOf(people.body().data.people, 0)
+      .json({ secret: (pc.body() as any).data.secret })
+    assert.lengthOf((people.body() as any).data.people, 0)
   })
 
   test('only a Shared PC account can set up a shared PC; admins can remove one', async ({
@@ -165,9 +165,11 @@ test.group('Shared PCs', (group) => {
 
     const secret = await setUpSharedPc(client)
     const list = await client.get('/api/v1/shared-pcs').bearerToken(adminToken)
-    assert.equal(list.body().data[0].name, 'Workshop PC')
+    assert.equal((list.body() as any).data[0].name, 'Workshop PC')
     ;(
-      await client.delete(`/api/v1/shared-pcs/${list.body().data[0].id}`).bearerToken(adminToken)
+      await client
+        .delete(`/api/v1/shared-pcs/${(list.body() as any).data[0].id}`)
+        .bearerToken(adminToken)
     ).assertStatus(204)
     ;(await client.post('/api/v1/auth/shared-pc/people').json({ secret })).assertStatus(403)
   })
@@ -188,8 +190,8 @@ test.group('Shared PCs', (group) => {
         accountType: 'shared_pc',
       })
     res.assertStatus(201)
-    assert.equal(res.body().data.accountType, 'shared_pc')
-    assert.isFalse(res.body().data.fullAccess)
+    assert.equal((res.body() as any).data.accountType, 'shared_pc')
+    assert.isFalse((res.body() as any).data.fullAccess)
   })
 })
 
@@ -204,7 +206,7 @@ test.group('Personal laptop: keep me signed in', (group) => {
       .bearerToken(token)
       .json({ deviceId, deviceName: 'Ben laptop' })
     res.assertStatus(200)
-    return res.body().data.secret as string
+    return (res.body() as any).data.secret as string
   }
 
   test('the laptop opens signed in without a PIN', async ({ client, assert }) => {
@@ -214,7 +216,9 @@ test.group('Personal laptop: keep me signed in', (group) => {
       .post('/api/v1/auth/resume')
       .json({ userId: user.id, deviceId: LAPTOP, secret })
     res.assertStatus(200)
-    ;(await client.get('/api/v1/auth/me').bearerToken(res.body().data.token)).assertStatus(200)
+    ;(await client.get('/api/v1/auth/me').bearerToken((res.body() as any).data.token)).assertStatus(
+      200
+    )
     const row = await db.from('device_logins').first()
     assert.closeTo(DateTime.fromJSDate(row.expires_at).diffNow('days').days, 90, 0.1)
 

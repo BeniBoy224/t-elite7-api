@@ -90,7 +90,7 @@ test.group('Assets and planned maintenance', (group) => {
         machineId: asset.id,
         userIds: [engineer.id],
       })
-    await finishJob(client, token, (job.body() as any as any).data.id)
+    await finishJob(client, token, (job.body() as any).data.id)
 
     const list = await client.get('/api/v1/assets?q=yamaha').bearerToken(token)
     assert.equal((list.body() as any).data.length, 1)
@@ -256,7 +256,7 @@ test.group('Assets and planned maintenance', (group) => {
         customerId: customer.id,
         userIds: [engineer.id],
       })
-    const jobId = (job.body() as any as any).data.id
+    const jobId = (job.body() as any).data.id
     ;(
       await client
         .post(`/api/v1/jobs/${jobId}/parts`)
