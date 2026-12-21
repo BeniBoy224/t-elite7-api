@@ -20,21 +20,30 @@ You can also deploy by hand: GitHub > **Actions** > **Deploy API** > **Run workf
 
 ### 1. Prepare the Droplet
 
+Before you start:
+
+- Point the DNS A record of `t-elite7-api.bltlabs.co.uk` at the Droplet's IP, so the HTTPS certificate can be issued.
+- In DigitalOcean > Databases > your cluster > **Settings** > **Trusted sources**, add the Droplet.
+- Optional: on the cluster's **Users & Databases** tab, add a database `elite7` and a user for the app. Otherwise use `defaultdb` and `doadmin`.
+
 Log in to the Droplet as root (DigitalOcean console or `ssh root@<droplet-ip>`) and run:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/BeniBoy224/t-elite7-api/main/deploy/setup-droplet.sh -o setup-droplet.sh
-sudo DB=local bash setup-droplet.sh
+sudo bash setup-droplet.sh
 ```
 
-Options, put in front of `bash`:
+It asks for the Managed PostgreSQL host, port, user, password and database (from the cluster's **Connection details**), then for the CA certificate: click **Download CA certificate**, open the file in Notepad and paste it in, then press Enter and Ctrl-D. It checks it can connect.
 
-- `DB=local` installs PostgreSQL on the Droplet (a random password goes into `.env`).
-  `DB=managed` skips that; afterwards edit `/srv/elite7-api/shared/.env` and fill in `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASE` from the database's page in DigitalOcean, download its CA certificate to e.g. `/srv/elite7-api/shared/ca-certificate.crt` and set `DB_SSL_CA` to that path. Add the Droplet to the database's trusted sources.
-- `VOLUME_PATH=/mnt/volume_lon1_01` if the Volume isn't found by itself.
-- `DOMAIN=api.elite7group.com` sets up HTTPS (Caddy, free certificate). Point the domain's DNS A record at the Droplet first. Without it, the API is plain HTTP on port 3333.
+Then it sets up, with no more questions:
 
-The script creates a `deploy` user that may only restart the API, the folders above, the `.env`, the systemd service and the firewall, and prints three values at the end.
+- **nginx** as the web server in front of the API, with a free **Let's Encrypt HTTPS certificate** for `t-elite7-api.bltlabs.co.uk` that renews by itself. Plain HTTP redirects to HTTPS. The API only listens on 127.0.0.1, so everything goes through nginx.
+- **Node.js 24**, the `elite7-api` systemd service (starts on boot, restarts if it crashes).
+- A `deploy` user for GitHub Actions that may only restart the API.
+- The **firewall**: only SSH, HTTP and HTTPS are open.
+- `/srv/elite7-api/shared/.env` with a new APP_KEY, the database settings and `UPLOADS_PATH` on the Volume.
+
+Options, put in front of `bash`: `DOMAIN=other.example.com` for another address (`DOMAIN=` for plain HTTP on the IP), `EMAIL=you@example.com` for certificate expiry emails, `VOLUME_PATH=/mnt/volume_lon1_01` if the Volume isn't found by itself, `DB=local` to run PostgreSQL on the Droplet instead.
 
 ### 2. Add the GitHub secrets
 
@@ -58,7 +67,7 @@ cd /srv/elite7-api/current
 node ace user:create --email=you@yourcompany.com --name="Your Name" --group=Owner
 ```
 
-Point the desktop and mobile apps' Server box at `https://<domain>` (or `http://<droplet-ip>:3333`).
+Point the desktop and mobile apps' Server box at `https://t-elite7-api.bltlabs.co.uk`.
 
 ## Handy commands on the Droplet
 

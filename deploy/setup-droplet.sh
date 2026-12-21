@@ -1,28 +1,39 @@
 #!/usr/bin/env bash
-# One-time setup of a fresh Ubuntu DigitalOcean Droplet for the T-Elite7 API.
+# One-time setup of a fresh Ubuntu DigitalOcean Droplet as the T-Elite7 API web server.
 # Run as root on the Droplet:
 #
 #   curl -fsSL https://raw.githubusercontent.com/BeniBoy224/t-elite7-api/main/deploy/setup-droplet.sh -o setup-droplet.sh
-#   sudo DB=local bash setup-droplet.sh
+#   sudo bash setup-droplet.sh
+#
+# What it sets up:
+#   - Node.js 24, a "deploy" user for GitHub Actions, the elite7-api systemd service
+#   - nginx in front of the API, with a free Let's Encrypt HTTPS certificate for DOMAIN
+#   - firewall: only SSH, HTTP and HTTPS open
+#   - /srv/elite7-api/shared/.env with the database settings, uploads on the Volume
 #
 # Settings (all optional, as environment variables):
-#   DB=local       install PostgreSQL on this Droplet (default)
-#   DB=managed     use DigitalOcean Managed PostgreSQL; fill in DB_* in the .env afterwards
+#   DOMAIN         the API's address (default t-elite7-api.bltlabs.co.uk). Its DNS A record must
+#                  point at the Droplet. DOMAIN= (empty) serves plain HTTP on the Droplet's IP.
+#   EMAIL          for Let's Encrypt expiry notices
+#   DB=managed     DigitalOcean Managed PostgreSQL (default). Asks for the connection details
+#                  unless DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME are given, and for the
+#                  CA certificate unless DB_CA_FILE points at it.
+#   DB=local       install PostgreSQL on this Droplet instead
 #   VOLUME_PATH    where the Volume is mounted (found automatically if there is one /mnt/volume_*)
-#   DOMAIN         e.g. api.elite7group.com: installs Caddy for HTTPS with a free certificate.
-#                  Point the domain's DNS A record at the Droplet first.
 #
-# Safe to run again: it keeps an existing .env, database password and deploy key.
+# Safe to run again: it keeps an existing .env and deploy key.
 set -euo pipefail
 
-DB="${DB:-local}"
-DOMAIN="${DOMAIN:-}"
+DB="${DB:-managed}"
+DOMAIN="${DOMAIN-t-elite7-api.bltlabs.co.uk}"
+EMAIL="${EMAIL:-}"
 APP_DIR=/srv/elite7-api
 SERVICE=elite7-api
 DEPLOY_USER=deploy
+API_PORT=3333
 
 [ "$(id -u)" = 0 ] || { echo "Run this as root (sudo)." >&2; exit 1; }
-case "$DB" in local|managed) ;; *) echo "DB must be local or managed" >&2; exit 1 ;; esac
+case "$DB" in local|managed) ;; *) echo "DB must be managed or local" >&2; exit 1 ;; esac
 
 if [ -z "${VOLUME_PATH:-}" ]; then
   mapfile -t vols < <(ls -1d /mnt/volume_* 2>/dev/null || true)
@@ -35,11 +46,37 @@ if [ -z "${VOLUME_PATH:-}" ]; then
 fi
 mountpoint -q "$VOLUME_PATH" || { echo "$VOLUME_PATH is not a mounted volume" >&2; exit 1; }
 UPLOADS="$VOLUME_PATH/elite7-uploads"
+ENV_FILE="$APP_DIR/shared/.env"
+CA_FILE="$APP_DIR/shared/ca-certificate.crt"
+
+ask() { # ask VAR "Question" [default] [secret]
+  local var="$1" q="$2" def="${3:-}" secret="${4:-}" val
+  [ -n "${!var:-}" ] && return
+  [ -t 0 ] || { echo "Set $var (no terminal to ask on)" >&2; exit 1; }
+  if [ -n "$secret" ]; then read -rsp "$q: " val; echo; else read -rp "$q${def:+ [$def]}: " val; fi
+  printf -v "$var" '%s' "${val:-$def}"
+}
+
+# Ask everything up front so the rest runs unattended
+if [ "$DB" = managed ] && [ ! -f "$ENV_FILE" ]; then
+  echo "Managed PostgreSQL details (DigitalOcean > Databases > your cluster > Connection details):"
+  ask DB_HOST "Host"
+  ask DB_PORT "Port" 25060
+  ask DB_USER "User" doadmin
+  ask DB_PASSWORD "Password" "" secret
+  ask DB_NAME "Database" defaultdb
+  if [ -z "${DB_CA_FILE:-}" ] && [ ! -f "$CA_FILE" ]; then
+    [ -t 0 ] || { echo "Set DB_CA_FILE to the CA certificate file" >&2; exit 1; }
+    echo "Paste the CA certificate (Connection details > Download CA certificate, open it in Notepad),"
+    echo "including the BEGIN and END lines, then press Enter and Ctrl-D:"
+    CA_TEXT="$(cat)"
+  fi
+fi
 
 echo "==> Installing packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -yq ca-certificates curl gnupg openssl ufw
+apt-get install -yq ca-certificates curl gnupg openssl ufw nginx postgresql-client
 if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 24 ]; then
   curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
   apt-get install -yq nodejs
@@ -73,11 +110,11 @@ EOF
 chmod 440 /etc/sudoers.d/elite7-deploy
 visudo -cf /etc/sudoers.d/elite7-deploy >/dev/null
 
-DB_PASSWORD="change-me"
 if [ "$DB" = local ]; then
   echo "==> PostgreSQL on this Droplet"
   apt-get install -yq postgresql
   systemctl enable --now postgresql
+  DB_HOST=127.0.0.1; DB_PORT=5432; DB_USER=elite7; DB_NAME=elite7; DB_SSL=false
   if [ "$(sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='elite7'")" != 1 ]; then
     DB_PASSWORD="$(openssl rand -hex 24)"
     sudo -u postgres psql -qc "CREATE USER elite7 WITH PASSWORD '$DB_PASSWORD';"
@@ -85,23 +122,32 @@ if [ "$DB" = local ]; then
   if [ "$(sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='elite7'")" != 1 ]; then
     sudo -u postgres psql -qc "CREATE DATABASE elite7 OWNER elite7;"
   fi
+  DB_PASSWORD="${DB_PASSWORD:-change-me}"
+  SSL_CA_PATH=
+else
+  DB_SSL=true
+  SSL_CA_PATH="$CA_FILE"
+  if [ -n "${DB_CA_FILE:-}" ]; then
+    cp "$DB_CA_FILE" "$CA_FILE"
+  elif [ -n "${CA_TEXT:-}" ]; then
+    printf '%s\n' "$CA_TEXT" > "$CA_FILE"
+  fi
+  if [ -f "$CA_FILE" ]; then
+    chown "$DEPLOY_USER:$DEPLOY_USER" "$CA_FILE"
+    chmod 644 "$CA_FILE"
+  fi
 fi
 
-ENV_FILE="$APP_DIR/shared/.env"
 if [ -f "$ENV_FILE" ]; then
   echo "==> Keeping existing $ENV_FILE"
 else
   echo "==> Writing $ENV_FILE"
-  if [ -n "$DOMAIN" ]; then HOST=127.0.0.1; APP_URL="https://$DOMAIN"; PROXIES=127.0.0.1
-  else HOST=0.0.0.0; APP_URL="http://$(curl -fsS http://169.254.169.254/metadata/v1/interfaces/public/0/ipv4/address 2>/dev/null || hostname -I | cut -d' ' -f1):3333"; PROXIES=
-  fi
-  if [ "$DB" = local ]; then DB_HOST=127.0.0.1; DB_PORT=5432; DB_SSL=false
-  else DB_HOST=your-cluster.db.ondigitalocean.com; DB_PORT=25060; DB_SSL=true
-  fi
+  if [ -n "$DOMAIN" ]; then APP_URL="https://$DOMAIN"; else APP_URL="http://$(hostname -I | cut -d' ' -f1)"; fi
   cat > "$ENV_FILE" <<EOF
 TZ=UTC
-PORT=3333
-HOST=$HOST
+PORT=$API_PORT
+# Only nginx talks to the API directly
+HOST=127.0.0.1
 NODE_ENV=production
 LOG_LEVEL=info
 APP_KEY=$(openssl rand -hex 32)
@@ -110,17 +156,17 @@ SESSION_DRIVER=memory
 
 DB_HOST=$DB_HOST
 DB_PORT=$DB_PORT
-DB_USER=elite7
+DB_USER=$DB_USER
 DB_PASSWORD=$DB_PASSWORD
-DB_DATABASE=elite7
+DB_DATABASE=$DB_NAME
 DB_SSL=$DB_SSL
-# For Managed PostgreSQL: download the CA certificate from the database page and set its path
-DB_SSL_CA=
+DB_SSL_CA=$SSL_CA_PATH
 
 LIMITER_STORE=database
 TOKEN_EXPIRES_IN=12 hours
 CORS_ORIGIN=
-TRUSTED_PROXIES=$PROXIES
+# nginx on this machine passes on the real client IP
+TRUSTED_PROXIES=127.0.0.1
 
 # Pictures and signatures live on the Volume, so they survive deploys and Droplet rebuilds
 UPLOADS_PATH=$UPLOADS
@@ -129,11 +175,23 @@ EOF
   chmod 600 "$ENV_FILE"
 fi
 
+if [ "$DB" = managed ]; then
+  echo "==> Checking the database connection"
+  db_get() { grep -E "^$1=" "$ENV_FILE" | cut -d= -f2-; }
+  if PGPASSWORD="$(db_get DB_PASSWORD)" PGSSLMODE=verify-full PGSSLROOTCERT="$(db_get DB_SSL_CA)" PGCONNECT_TIMEOUT=10 \
+      psql -h "$(db_get DB_HOST)" -p "$(db_get DB_PORT)" -U "$(db_get DB_USER)" -d "$(db_get DB_DATABASE)" -tAc 'select 1' >/dev/null; then
+    echo "    Connected"
+  else
+    echo "!! Could not connect to the database. Check the settings in $ENV_FILE, the CA certificate,"
+    echo "!! and that this Droplet is in the database's Trusted sources. Setup carries on."
+  fi
+fi
+
 echo "==> systemd service"
 cat > "/etc/systemd/system/$SERVICE.service" <<EOF
 [Unit]
 Description=T-Elite7 API
-After=network-online.target postgresql.service
+After=network-online.target
 Wants=network-online.target
 
 [Service]
@@ -152,32 +210,52 @@ WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
 systemctl enable "$SERVICE" >/dev/null 2>&1
-[ -e "$APP_DIR/current" ] && systemctl restart "$SERVICE" || true
+if [ -e "$APP_DIR/current" ]; then systemctl restart "$SERVICE"; fi
 
-if [ -n "$DOMAIN" ]; then
-  echo "==> Caddy (HTTPS) for $DOMAIN"
-  if ! command -v caddy >/dev/null; then
-    curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
-    curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
-    apt-get update -q && apt-get install -yq caddy
-  fi
-  cat > /etc/caddy/Caddyfile <<EOF
-$DOMAIN {
-	request_body {
-		max_size 30MB
-	}
-	reverse_proxy 127.0.0.1:3333
+echo "==> nginx"
+cat > /etc/nginx/sites-available/elite7-api <<EOF
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAIN:-_};
+
+    # Pictures and bulk uploads; the API itself limits each picture to 5 MB
+    client_max_body_size 30m;
+    server_tokens off;
+
+    location / {
+        proxy_pass http://127.0.0.1:$API_PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_read_timeout 120s;
+    }
 }
 EOF
-  systemctl reload caddy || systemctl restart caddy
-fi
+ln -sfn /etc/nginx/sites-available/elite7-api /etc/nginx/sites-enabled/elite7-api
+rm -f /etc/nginx/sites-enabled/default
+nginx -t
+systemctl enable nginx >/dev/null 2>&1
+systemctl reload nginx || systemctl restart nginx
 
 echo "==> Firewall"
 ufw allow OpenSSH >/dev/null
-if [ -n "$DOMAIN" ]; then ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
-else ufw allow 3333/tcp >/dev/null
-fi
+ufw allow 'Nginx Full' >/dev/null
 ufw --force enable >/dev/null
+
+if [ -n "$DOMAIN" ]; then
+  echo "==> HTTPS certificate for $DOMAIN"
+  apt-get install -yq certbot python3-certbot-nginx
+  if [ -n "$EMAIL" ]; then contact=(-m "$EMAIL"); else contact=(--register-unsafely-without-email); fi
+  if certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos --redirect "${contact[@]}"; then
+    echo "    HTTPS is on and renews by itself"
+  else
+    echo "!! Could not get a certificate. Check that $DOMAIN points at this Droplet, then run:"
+    echo "!!   sudo certbot --nginx -d $DOMAIN --redirect"
+  fi
+fi
 
 PUBLIC_IP="$(curl -fsS http://169.254.169.254/metadata/v1/interfaces/public/0/ipv4/address 2>/dev/null || hostname -I | cut -d' ' -f1)"
 echo
@@ -197,5 +275,5 @@ else
   echo "DROPLET_SSH_KEY: unchanged. To show it again: sudo cat $KEY"
 fi
 echo "=================================================================="
-[ "$DB" = managed ] && echo "Now edit $ENV_FILE and fill in the DB_* settings from the Managed PostgreSQL page."
+if [ -n "$DOMAIN" ]; then echo "API address for the apps: https://$DOMAIN"; else echo "API address for the apps: http://$PUBLIC_IP"; fi
 echo "Uploads folder: $UPLOADS"
