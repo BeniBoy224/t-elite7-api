@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { EMAIL_LINK, OPERATOR, publicPage } from '#services/public_page'
 
 /**
  * The public privacy policy, served at /privacy. Apple needs this address for
@@ -6,55 +6,16 @@ import { createHash } from 'node:crypto'
  * something new, or a new company handles the data, update it here and change
  * LAST_UPDATED.
  */
-
-/** Who is responsible for the data, and where people write to. Both are public. */
-export const OPERATOR = 'TODO_OPERATOR'
-export const CONTACT_EMAIL = 'TODO_CONTACT_EMAIL'
 const LAST_UPDATED = '21 December 2026'
 
-const STYLE = `
-:root { color-scheme: light; }
-body { margin: 0; background: #f3f3f3; color: #353535; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-header { background: #2e2e2e; color: #fff; border-bottom: 4px solid #970101; }
-header div, main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1.25rem; }
-h1 { margin: 0; font-size: 1.8rem; line-height: 1.25; }
-header p { margin: .4rem 0 0; color: #cdcdcd; }
-main { background: #fff; padding-bottom: 3rem; }
-h2 { margin: 2.2rem 0 .5rem; font-size: 1.25rem; line-height: 1.3; }
-p, ul { margin: .6rem 0; }
-ul { padding-left: 1.3rem; }
-li { margin: .35rem 0; }
-a { color: #970101; overflow-wrap: anywhere; }
-`
-
-/** Only our own style sheet may load: no scripts, pictures or outside files. */
-export const PRIVACY_CSP =
-  `default-src 'none'; style-src 'sha256-${createHash('sha256').update(STYLE).digest('base64')}'; ` +
-  `base-uri 'none'; form-action 'none'; frame-ancestors 'none'`
-
-// Cloudflare hides email addresses behind a script, which the policy above
-// blocks. The email_off comments tell it to leave the address readable.
-const EMAIL = `<!--email_off--><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a><!--/email_off-->`
-
-export const PRIVACY_PAGE = `<!DOCTYPE html>
-<html lang="en-GB">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>T-Elite7 privacy policy</title>
-<style>${STYLE}</style>
-</head>
-<body>
-<header><div>
-<h1>T-Elite7 privacy policy</h1>
-<p>Last updated ${LAST_UPDATED}</p>
-</div></header>
-<main>
-<p>T-Elite7 is a work system for managing stock, equipment, jobs and customers. This policy covers the T-Elite7 phone app, the Windows app and the online service they connect to. It explains what personal information they use, why, where it is kept and what your rights are.</p>
+export const PRIVACY_PAGE = publicPage(
+  'T-Elite7 privacy policy',
+  `Last updated ${LAST_UPDATED}`,
+  `<p>T-Elite7 is a work system for managing stock, equipment, jobs and customers. This policy covers the T-Elite7 phone app, the Windows app and the online service they connect to. It explains what personal information they use, why, where it is kept and what your rights are.</p>
 <p>T-Elite7 is for staff who have been given an account. There is no public sign-up. It has no adverts and no advertising or analytics trackers, and we do not sell personal information.</p>
 
 <h2>Who is responsible</h2>
-<p>${OPERATOR} is responsible for the personal information in T-Elite7 (the "data controller"). For any question or request about it, email ${EMAIL}.</p>
+<p>${OPERATOR} is responsible for the personal information in T-Elite7 (the "data controller"). For any question or request about it, email ${EMAIL_LINK}.</p>
 
 <h2>What we collect about people who use T-Elite7</h2>
 <ul>
@@ -123,7 +84,7 @@ export const PRIVACY_PAGE = `<!DOCTYPE html>
 <li>limit how we use it, or stop using it where we rely on legitimate interests</li>
 <li>give you information you provided in a form you can take elsewhere, in some cases.</li>
 </ul>
-<p>Email ${EMAIL}. It is free, and we will reply within one month. Sometimes we may need to keep certain records, for example to meet a legal duty. If so, we will tell you why.</p>
+<p>Email ${EMAIL_LINK}. It is free, and we will reply within one month. Sometimes we may need to keep certain records, for example to meet a legal duty. If so, we will tell you why.</p>
 
 <h2>Complaints</h2>
 <p>If you are unhappy with how we have used your information, please email us at the address above. We will confirm we have received your complaint within 30 days, look into it and tell you the outcome.</p>
@@ -134,7 +95,5 @@ export const PRIVACY_PAGE = `<!DOCTYPE html>
 
 <h2>Changes to this policy</h2>
 <p>If we change how T-Elite7 uses personal information, we will update this page and the date at the top.</p>
-</main>
-</body>
-</html>
 `
+)

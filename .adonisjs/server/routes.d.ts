@@ -5,6 +5,7 @@ type ParamValue = string | number | bigint | boolean
 export type ScannedRoutes = {
   ALL: {
     'privacy': { paramsTuple?: []; params?: {} }
+    'support': { paramsTuple?: []; params?: {} }
     'auth.login': { paramsTuple?: []; params?: {} }
     'auth.resume': { paramsTuple?: []; params?: {} }
     'auth.sharedPc.people': { paramsTuple?: []; params?: {} }
@@ -120,6 +121,7 @@ export type ScannedRoutes = {
   }
   GET: {
     'privacy': { paramsTuple?: []; params?: {} }
+    'support': { paramsTuple?: []; params?: {} }
     'health': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.devices': { paramsTuple?: []; params?: {} }
@@ -170,6 +172,7 @@ export type ScannedRoutes = {
   }
   HEAD: {
     'privacy': { paramsTuple?: []; params?: {} }
+    'support': { paramsTuple?: []; params?: {} }
     'health': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.devices': { paramsTuple?: []; params?: {} }

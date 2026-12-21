@@ -16,9 +16,22 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/privacy_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/privacy_controller').default['show']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/privacy_controller').default['show']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/public_pages_controller').default['privacy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/public_pages_controller').default['privacy']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/public_pages_controller').default['privacy']>>>
+    }
+  }
+  'support': {
+    methods: ["GET","HEAD"]
+    pattern: '/support'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/public_pages_controller').default['support']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/public_pages_controller').default['support']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/public_pages_controller').default['support']>>>
     }
   }
   'auth.login': {
