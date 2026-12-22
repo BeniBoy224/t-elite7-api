@@ -20,6 +20,18 @@ const routes = {
     tokens: [[0,"support"]],
     types: placeholder as Registry['support']['types'],
   },
+  'download.windows': {
+    methods: ["GET","HEAD"],
+    pattern: '/download/windows',
+    tokens: [[0,"download"],[0,"windows"]],
+    types: placeholder as Registry['download.windows']['types'],
+  },
+  'download.android': {
+    methods: ["GET","HEAD"],
+    pattern: '/download/android',
+    tokens: [[0,"download"],[0,"android"]],
+    types: placeholder as Registry['download.android']['types'],
+  },
   'auth.login': {
     methods: ["POST"],
     pattern: '/api/v1/auth/login',

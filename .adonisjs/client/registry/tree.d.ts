@@ -4,6 +4,10 @@ import type { routes } from './index.ts'
 export interface ApiDefinition {
   privacy: typeof routes['privacy']
   support: typeof routes['support']
+  download: {
+    windows: typeof routes['download.windows']
+    android: typeof routes['download.android']
+  }
   auth: {
     login: typeof routes['auth.login']
     resume: typeof routes['auth.resume']

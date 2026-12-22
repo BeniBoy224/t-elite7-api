@@ -34,6 +34,32 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/public_pages_controller').default['support']>>>
     }
   }
+  'download.windows': {
+    methods: ["GET","HEAD"]
+    pattern: '/download/windows'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/app_downloads_controller').default['windows']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/app_downloads_controller').default['windows']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/app_downloads_controller').default['windows']>>>
+    }
+  }
+  'download.android': {
+    methods: ["GET","HEAD"]
+    pattern: '/download/android'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/app_downloads_controller').default['android']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/app_downloads_controller').default['android']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/app_downloads_controller').default['android']>>>
+    }
+  }
   'auth.login': {
     methods: ["POST"]
     pattern: '/api/v1/auth/login'

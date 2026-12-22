@@ -36,6 +36,15 @@ The API listens on `http://HOST:PORT` from `.env` (port 3333 by default). Point 
 
 Pushing to `main` tests the API and deploys it to the DigitalOcean Droplet with GitHub Actions. One-time setup and how it works: [deploy/README.md](deploy/README.md).
 
+## App downloads
+
+Anyone with the link can download the apps, so they can be put on a new PC or phone:
+
+- Windows: `https://t-elite7-api.bltlabs.co.uk/download/windows` (`downloads/T-Elite7.exe`)
+- Android: `https://t-elite7-api.bltlabs.co.uk/download/android` (`downloads/T-Elite7.apk`)
+
+To publish a new version, replace the file in `downloads/` and merge to `main`. Keep the file names. Limited to 30 downloads per 10 minutes per IP.
+
 ## Running tests
 
 ```powershell
@@ -45,7 +54,7 @@ node ace test
 
 ## Security features
 
-- **Authentication on every route** apart from signing in and the public `/privacy` and `/support` pages. Opaque bearer tokens are stored hashed in the database and expire (`TOKEN_EXPIRES_IN`, default 12 hours). Signing out deletes the token.
+- **Authentication on every route** apart from signing in, the public `/privacy` and `/support` pages, and the app downloads. Opaque bearer tokens are stored hashed in the database and expire (`TOKEN_EXPIRES_IN`, default 12 hours). Signing out deletes the token.
 - **No public sign-up.** Only users with the "Users: Add" permission create accounts.
 - **Permissions on every route.** Each section (stock, check in/out, tracker, customers, assets, jobs, maintenance, reports, exports, users, groups, audit log) has its own permissions such as `stock.view`, `stock.edit`, `stock.prices`, `stock.delete`. The full list is in `app/services/permission_service.ts` (also `GET permissions/catalogue`). Users get permissions from their **groups** (a user can be in several; they get everything those groups give) plus **individual settings** that allow or deny one permission for that user. Groups marked *full access* can do everything. Default groups: Owner and Admin (full access), Sales, Engineer and Staff (what the old staff role could do). The API refuses any change that would leave no active user in a full access group, so nobody gets locked out.
 - **Passwords** hashed with scrypt. Minimum 12 characters with a letter and a number.
