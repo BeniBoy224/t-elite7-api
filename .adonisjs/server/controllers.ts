@@ -5,6 +5,7 @@
 
 export const controllers = {
   AccessTokens: () => import('#controllers/access_tokens_controller'),
+  AppDownloads: () => import('#controllers/app_downloads_controller'),
   Assets: () => import('#controllers/assets_controller'),
   AuditLogs: () => import('#controllers/audit_logs_controller'),
   Customers: () => import('#controllers/customers_controller'),

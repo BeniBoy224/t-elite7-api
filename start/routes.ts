@@ -6,7 +6,7 @@
 | Every route requires a valid bearer token except the sign-in routes:
 | auth/login, auth/resume (laptop that keeps someone signed in) and the
 | shared PC routes (the PC proves itself with its secret, people with a PIN).
-| The /privacy and /support web pages are public.
+| The /privacy and /support web pages and the /download/... app files are public.
 | All routes are rate limited.
 |
 */
@@ -14,7 +14,13 @@
 import { middleware } from '#start/kernel'
 import router from '@adonisjs/core/services/router'
 import { controllers } from '#generated/controllers'
-import { authThrottle, apiThrottle, exportThrottle, ipThrottle } from '#start/limiter'
+import {
+  authThrottle,
+  apiThrottle,
+  downloadThrottle,
+  exportThrottle,
+  ipThrottle,
+} from '#start/limiter'
 
 /**
  * Only lets users through who have at least one of these permissions. The
@@ -39,6 +45,16 @@ const ASSET_LOOKUP = ['assets.view', 'jobs.view', 'maintenance.view']
 // Public web pages: Apple needs their addresses for TestFlight and the App Store.
 router.get('/privacy', [controllers.PublicPages, 'privacy']).use(ipThrottle).as('privacy')
 router.get('/support', [controllers.PublicPages, 'support']).use(ipThrottle).as('support')
+
+// The Windows app (.exe) and Android app (.apk), for setting up a new PC or phone.
+router
+  .get('/download/windows', [controllers.AppDownloads, 'windows'])
+  .use(downloadThrottle)
+  .as('download.windows')
+router
+  .get('/download/android', [controllers.AppDownloads, 'android'])
+  .use(downloadThrottle)
+  .as('download.android')
 
 router
   .group(() => {
