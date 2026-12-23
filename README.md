@@ -43,7 +43,11 @@ Anyone with the link can download the apps, so they can be put on a new PC or ph
 - Windows: `https://t-elite7-api.bltlabs.co.uk/download/windows` (`downloads/T-Elite7.exe`)
 - Android: `https://t-elite7-api.bltlabs.co.uk/download/android` (`downloads/T-Elite7.apk`)
 
-To publish a new version, replace the file in `downloads/` and merge to `main`. Keep the file names. Limited to 30 downloads per 10 minutes per IP.
+To publish a new version, replace the file in `downloads/` and merge to `main`. Keep the file names.
+
+The Windows app updates itself: it asks `GET /download/windows/version` (version, size and SHA-256 of `downloads/T-Elite7.exe`, read from the file) and installs the download if the version is higher than its own. So **every new `.exe` needs a higher version** (`src-tauri/tauri.conf.json` in the desktop app repo), or PCs will not pick it up.
+
+Downloads are limited to 30 downloads per 10 minutes per IP.
 
 ## Running tests
 
