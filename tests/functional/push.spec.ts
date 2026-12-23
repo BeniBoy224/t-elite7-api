@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
-import { createUser, login, tokenFor } from '../helpers.js'
+import { createUser, tokenFor } from '../helpers.js'
 import Customer from '#models/customer'
 import Job from '#models/job'
 import Product from '#models/product'
@@ -262,7 +262,7 @@ test.group('Push notifications', (group) => {
 
     // Someone else signs in on the same phone: it is theirs now.
     const sam = await createUser({ email: 's@example.com', password: PASSWORD })
-    const token = await login(client, 's@example.com', PASSWORD)
+    const token = await tokenFor(sam)
     const body = { token: phone('eve'), platform: 'android' }
     await client.put(`${API}/push/device`).bearerToken(token).json(body)
     assert.equal(await count(), 1)
