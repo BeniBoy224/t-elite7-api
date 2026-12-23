@@ -7,6 +7,7 @@ import MaintenancePlan from '#models/maintenance_plan'
 import Machine from '#models/machine'
 import User from '#models/user'
 import Customer from '#models/customer'
+import { notifyVisitMade } from '#services/notification_service'
 
 export const today = () => DateTime.utc().startOf('day')
 
@@ -47,7 +48,7 @@ export async function generateForPlan(
   planId: number,
   opts: { force?: boolean; userId?: number | null } = {}
 ): Promise<Job | null> {
-  return db.transaction(async (trx) => {
+  const made = await db.transaction(async (trx) => {
     const plan = await MaintenancePlan.query({ client: trx })
       .where('id', planId)
       .forUpdate()
@@ -116,6 +117,8 @@ export async function generateForPlan(
     await plan.useTransaction(trx).save()
     return job
   })
+  if (made) notifyVisitMade(made, opts.userId)
+  return made
 }
 
 /**

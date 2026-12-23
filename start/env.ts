@@ -41,6 +41,9 @@ export default await Env.create(new URL('../', import.meta.url), {
   TOKEN_EXPIRES_IN: Env.schema.string.optional(),
   TRUSTED_PROXIES: Env.schema.string.optional(),
 
+  // Push notifications: only needed if "enhanced security" is turned on in Expo
+  EXPO_ACCESS_TOKEN: Env.schema.string.optional(),
+
   // File storage for product images
   UPLOADS_PATH: Env.schema.string.optional(),
 })

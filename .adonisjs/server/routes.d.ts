@@ -24,6 +24,11 @@ export type ScannedRoutes = {
     'auth.devices': { paramsTuple?: []; params?: {} }
     'auth.remember': { paramsTuple?: []; params?: {} }
     'auth.forgetDevice': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'push.register': { paramsTuple?: []; params?: {} }
+    'push.unregister': { paramsTuple?: []; params?: {} }
+    'push.settings': { paramsTuple?: []; params?: {} }
+    'push.saveSettings': { paramsTuple?: []; params?: {} }
+    'push.test': { paramsTuple?: []; params?: {} }
     'users.names': { paramsTuple?: []; params?: {} }
     'permissions.catalogue': { paramsTuple?: []; params?: {} }
     'users.index': { paramsTuple?: []; params?: {} }
@@ -129,6 +134,7 @@ export type ScannedRoutes = {
     'health': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.devices': { paramsTuple?: []; params?: {} }
+    'push.settings': { paramsTuple?: []; params?: {} }
     'users.names': { paramsTuple?: []; params?: {} }
     'permissions.catalogue': { paramsTuple?: []; params?: {} }
     'users.index': { paramsTuple?: []; params?: {} }
@@ -182,6 +188,7 @@ export type ScannedRoutes = {
     'health': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.devices': { paramsTuple?: []; params?: {} }
+    'push.settings': { paramsTuple?: []; params?: {} }
     'users.names': { paramsTuple?: []; params?: {} }
     'permissions.catalogue': { paramsTuple?: []; params?: {} }
     'users.index': { paramsTuple?: []; params?: {} }
@@ -238,6 +245,7 @@ export type ScannedRoutes = {
     'auth.refresh': { paramsTuple?: []; params?: {} }
     'auth.sharedPc.register': { paramsTuple?: []; params?: {} }
     'auth.remember': { paramsTuple?: []; params?: {} }
+    'push.test': { paramsTuple?: []; params?: {} }
     'users.store': { paramsTuple?: []; params?: {} }
     'groups.store': { paramsTuple?: []; params?: {} }
     'products.bulk_add': { paramsTuple?: []; params?: {} }
@@ -269,6 +277,8 @@ export type ScannedRoutes = {
   PUT: {
     'auth.password': { paramsTuple?: []; params?: {} }
     'auth.pin': { paramsTuple?: []; params?: {} }
+    'push.register': { paramsTuple?: []; params?: {} }
+    'push.saveSettings': { paramsTuple?: []; params?: {} }
     'users.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.permissions': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'groups.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -282,6 +292,7 @@ export type ScannedRoutes = {
   }
   DELETE: {
     'auth.forgetDevice': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'push.unregister': { paramsTuple?: []; params?: {} }
     'users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.forgetDevices': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.forgetDevice': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'deviceLoginId': ParamValue} }

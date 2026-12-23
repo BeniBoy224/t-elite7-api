@@ -28,6 +28,13 @@ export interface ApiDefinition {
     forgetDevice: typeof routes['auth.forgetDevice']
   }
   health: typeof routes['health']
+  push: {
+    register: typeof routes['push.register']
+    unregister: typeof routes['push.unregister']
+    settings: typeof routes['push.settings']
+    saveSettings: typeof routes['push.saveSettings']
+    test: typeof routes['push.test']
+  }
   users: {
     names: typeof routes['users.names']
     index: typeof routes['users.index']

@@ -350,6 +350,71 @@ export class ProductSchema extends BaseModel {
   declare warrantyMonths: number | null
 }
 
+export class PushDeviceSchema extends BaseModel {
+  static $columns = ['accessTokenId', 'createdAt', 'id', 'platform', 'token', 'updatedAt', 'userId'] as const
+  $columns = PushDeviceSchema.$columns
+  @column()
+  declare accessTokenId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare platform: string
+  @column()
+  declare token: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number
+}
+
+export class PushLowStockSchema extends BaseModel {
+  static $columns = ['createdAt', 'outOfStock', 'productId'] as const
+  $columns = PushLowStockSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare outOfStock: boolean
+  @column({ isPrimary: true })
+  declare productId: number
+}
+
+export class PushSentSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'key', 'userId'] as const
+  $columns = PushSentSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare key: string
+  @column()
+  declare userId: number
+}
+
+export class PushSettingSchema extends BaseModel {
+  static $columns = ['settings', 'updatedAt', 'userId'] as const
+  $columns = PushSettingSchema.$columns
+  @column()
+  declare settings: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare userId: number
+}
+
+export class PushTicketSchema extends BaseModel {
+  static $columns = ['createdAt', 'deviceId', 'id'] as const
+  $columns = PushTicketSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare deviceId: number
+  @column({ isPrimary: true })
+  declare id: string
+}
+
 export class RateLimitSchema extends BaseModel {
   static $columns = ['expire', 'key', 'points'] as const
   $columns = RateLimitSchema.$columns

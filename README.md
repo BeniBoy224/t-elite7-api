@@ -45,6 +45,14 @@ Anyone with the link can download the apps, so they can be put on a new PC or ph
 
 To publish a new version, replace the file in `downloads/` and merge to `main`. Keep the file names. Limited to 30 downloads per 10 minutes per IP.
 
+## Phone notifications
+
+`app/services/notification_service.ts` decides who is told about what: job news as
+it happens, and job reminders and low stock from a check every 5 minutes. Times are
+UK time. `app/services/push_service.ts` lists the kinds and sends them through
+Expo's push service, so the server must be able to reach `exp.host`. Nothing needs
+setting up here; the Apple and Google keys are kept in the Expo account.
+
 ## Running tests
 
 ```powershell
@@ -88,6 +96,9 @@ All routes are under `/api/v1` and return JSON, except the public web pages `/pr
 | PUT | `users/:id/permissions` | Set a user's groups and individual settings `{ groupIds, overrides: { "stock.delete": true, "stock.prices": false } }` (users.permissions) |
 | GET/POST | `groups`, PUT/DELETE `groups/:id` | Permission groups `{ name, description, allAccess, permissions: [...], userIds? }` |
 | GET | `permissions/catalogue` | Every section and permission, for drawing the tick boxes |
+| PUT/DELETE | `push/device` | Phone app: notifications on / off for this sign-in's phone `{ token, platform: ios\|android }` |
+| GET/PUT | `push/settings` | Which kinds of notification I get `{ settings: { job_assigned: true, ... } }` |
+| POST | `push/test` | Sends a test notification to this phone |
 | GET | `audit-logs` | audit.view |
 | GET | `scan/:code` | Finds a product barcode or unit serial |
 | GET/POST | `products` | `?q=&lowStock=true&page=&perPage=` |

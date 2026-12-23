@@ -26,6 +26,14 @@ import {
 import { today } from '#services/maintenance_service'
 import { storeSignature, readProductImage, deleteProductImage } from '#services/image_service'
 import { audit } from '#services/audit_service'
+import {
+  notifyAssigned,
+  notifyCompleted,
+  notifyDeleted,
+  notifyEdited,
+  notifyReopened,
+  snapshot,
+} from '#services/notification_service'
 
 const nameOf = (user: { fullName: string | null; email: string }) =>
   user.fullName?.trim() || user.email
@@ -319,6 +327,7 @@ export default class JobsController {
     })
 
     await audit(ctx, 'job.created', { type: 'job', id: job.id }, { title: job.title })
+    notifyAssigned(job, userIds ?? [], me.id)
     return ctx.response.created({ data: present(await loadJob(job.id), true) })
   }
 
@@ -327,6 +336,7 @@ export default class JobsController {
     ensureOpen(job)
     const payload = await ctx.request.validateUsing(updateJobValidator)
     const userIds = await checkUsers(payload.userIds)
+    const before = await snapshot(job)
 
     const wanted = wantedMachines(payload)
     let newMachines: number[] | undefined
@@ -369,6 +379,7 @@ export default class JobsController {
     })
 
     await audit(ctx, 'job.updated', { type: 'job', id: job.id })
+    notifyEdited(job, before, await snapshot(job), ctx.auth.getUserOrFail().id)
     return { data: present(await loadJob(job.id), true) }
   }
 
@@ -384,9 +395,11 @@ export default class JobsController {
         }
       )
     }
+    const { people } = await snapshot(job)
     await job.delete()
     await deleteProductImage(job.signaturePath)
     await audit(ctx, 'job.deleted', { type: 'job', id: job.id }, { title: job.title })
+    notifyDeleted(job, people, ctx.auth.getUserOrFail().id)
     return ctx.response.noContent()
   }
 
@@ -645,6 +658,7 @@ export default class JobsController {
       await job.useTransaction(trx).save()
     })
     await audit(ctx, 'job.completed', { type: 'job', id: job.id })
+    notifyCompleted(job, nameOf(me), me.id)
     return { data: present(await loadJob(job.id), true) }
   }
 
@@ -689,6 +703,7 @@ export default class JobsController {
       await job.useTransaction(trx).save()
     })
     await audit(ctx, 'job.reopened', { type: 'job', id: job.id })
+    notifyReopened(job, me.id)
     return { data: present(await loadJob(job.id), true) }
   }
 }

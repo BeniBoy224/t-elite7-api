@@ -104,6 +104,13 @@ router
           .where('id', router.matchers.number())
           .as('auth.forgetDevice')
 
+        // Phone app: push notifications to the signed-in person
+        router.put('push/device', [controllers.Push, 'register']).as('push.register')
+        router.delete('push/device', [controllers.Push, 'unregister']).as('push.unregister')
+        router.get('push/settings', [controllers.Push, 'settings']).as('push.settings')
+        router.put('push/settings', [controllers.Push, 'saveSettings']).as('push.saveSettings')
+        router.post('push/test', [controllers.Push, 'test']).as('push.test')
+
         // Names of active users for the "person" drop-downs (any signed-in user)
         router.get('users/names', [controllers.Users, 'names']).as('users.names')
 
