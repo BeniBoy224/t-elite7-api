@@ -128,6 +128,36 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"devices"],[1,"id"]],
     types: placeholder as Registry['auth.forgetDevice']['types'],
   },
+  'push.register': {
+    methods: ["PUT"],
+    pattern: '/api/v1/push/device',
+    tokens: [[0,"api"],[0,"v1"],[0,"push"],[0,"device"]],
+    types: placeholder as Registry['push.register']['types'],
+  },
+  'push.unregister': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/push/device',
+    tokens: [[0,"api"],[0,"v1"],[0,"push"],[0,"device"]],
+    types: placeholder as Registry['push.unregister']['types'],
+  },
+  'push.settings': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/push/settings',
+    tokens: [[0,"api"],[0,"v1"],[0,"push"],[0,"settings"]],
+    types: placeholder as Registry['push.settings']['types'],
+  },
+  'push.saveSettings': {
+    methods: ["PUT"],
+    pattern: '/api/v1/push/settings',
+    tokens: [[0,"api"],[0,"v1"],[0,"push"],[0,"settings"]],
+    types: placeholder as Registry['push.saveSettings']['types'],
+  },
+  'push.test': {
+    methods: ["POST"],
+    pattern: '/api/v1/push/test',
+    tokens: [[0,"api"],[0,"v1"],[0,"push"],[0,"test"]],
+    types: placeholder as Registry['push.test']['types'],
+  },
   'users.names': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/users/names',

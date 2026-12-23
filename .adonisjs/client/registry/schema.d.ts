@@ -268,6 +268,71 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/device_logins_controller').default['forgetMine']>>>
     }
   }
+  'push.register': {
+    methods: ["PUT"]
+    pattern: '/api/v1/push/device'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/push').registerPushValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/push').registerPushValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/push_controller').default['register']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/push_controller').default['register']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/push_controller').default['register']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'push.unregister': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/push/device'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/push_controller').default['unregister']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/push_controller').default['unregister']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/push_controller').default['unregister']>>>
+    }
+  }
+  'push.settings': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/push/settings'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/push_controller').default['settings']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/push_controller').default['settings']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/push_controller').default['settings']>>>
+    }
+  }
+  'push.saveSettings': {
+    methods: ["PUT"]
+    pattern: '/api/v1/push/settings'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/push').pushSettingsValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/push').pushSettingsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/push_controller').default['saveSettings']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/push_controller').default['saveSettings']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/push_controller').default['saveSettings']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'push.test': {
+    methods: ["POST"]
+    pattern: '/api/v1/push/test'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/push_controller').default['test']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/push_controller').default['test']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/push_controller').default['test']>>>
+    }
+  }
   'users.names': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/users/names'
