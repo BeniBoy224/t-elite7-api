@@ -51,6 +51,11 @@ router
   .get('/download/windows', [controllers.AppDownloads, 'windows'])
   .use(downloadThrottle)
   .as('download.windows')
+// Installed Windows apps ask this when they open and every hour, to update themselves.
+router
+  .get('/download/windows/version', [controllers.AppDownloads, 'windowsVersion'])
+  .use(ipThrottle)
+  .as('download.windows.version')
 router
   .get('/download/android', [controllers.AppDownloads, 'android'])
   .use(downloadThrottle)

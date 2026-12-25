@@ -26,6 +26,7 @@ import {
 import { today } from '#services/maintenance_service'
 import { storeSignature, readProductImage, deleteProductImage } from '#services/image_service'
 import { audit } from '#services/audit_service'
+import { ensureCanSetVisibleFrom, findVisibleJob, hiddenJobIds } from '#services/job_visibility'
 
 const nameOf = (user: { fullName: string | null; email: string }) =>
   user.fullName?.trim() || user.email
@@ -81,11 +82,13 @@ function present(job: Job, full = false) {
     notes: job.notes,
     scheduledFor: job.scheduledFor?.toISODate() ?? null,
     scheduledUntil: job.scheduledUntil?.toISODate() ?? null,
+    visibleFrom: job.visibleFrom?.toISODate() ?? null,
     people,
     partsCount: job.$extras.parts_count !== undefined ? Number(job.$extras.parts_count) : undefined,
     sheetCompletedAt: job.sheetCompletedAt,
     completedAt: job.completedAt,
     completedByName: job.completer ? nameOf(job.completer) : null,
+    createdById: job.createdBy,
     createdByName: job.creator ? nameOf(job.creator) : null,
     createdAt: job.createdAt,
     updatedAt: job.updatedAt,
@@ -224,7 +227,7 @@ export default class JobsController {
     return { data: { sheetFields: SHEET_FIELDS, jobTypes: JOB_TYPES } }
   }
 
-  async index({ request }: HttpContext) {
+  async index(ctx: HttpContext) {
     const {
       page = 1,
       perPage = 50,
@@ -235,9 +238,10 @@ export default class JobsController {
       machineId,
       planId,
       userId,
-    } = await request.validateUsing(jobListValidator, { data: request.qs() })
+    } = await ctx.request.validateUsing(jobListValidator, { data: ctx.request.qs() })
 
     const query = Job.query()
+      .whereNotIn('id', await hiddenJobIds(ctx))
       .preload('people')
       .preload('customer', (c) => c.select('id', 'name'))
       .preload('machine', (m) => m.select('id', 'name', 'customer_id'))
@@ -279,8 +283,9 @@ export default class JobsController {
     }
   }
 
-  async show({ params }: HttpContext) {
-    return { data: present(await loadJob(params.id), true) }
+  async show(ctx: HttpContext) {
+    const job = await findVisibleJob(ctx, ctx.params.id)
+    return { data: present(await loadJob(job.id), true) }
   }
 
   async store(ctx: HttpContext) {
@@ -309,6 +314,7 @@ export default class JobsController {
           scheduledFor,
           // A one-day job has no separate end date.
           scheduledUntil: sameDay(scheduledFor, scheduledUntil) ? null : scheduledUntil,
+          visibleFrom: payload.visibleFrom ?? null,
           createdBy: me.id,
         },
         { client: trx }
@@ -323,7 +329,7 @@ export default class JobsController {
   }
 
   async update(ctx: HttpContext) {
-    const job = await Job.findOrFail(ctx.params.id)
+    const job = await findVisibleJob(ctx, ctx.params.id)
     ensureOpen(job)
     const payload = await ctx.request.validateUsing(updateJobValidator)
     const userIds = await checkUsers(payload.userIds)
@@ -360,6 +366,13 @@ export default class JobsController {
     }
     checkDates(job.scheduledFor, job.scheduledUntil)
     if (sameDay(job.scheduledFor, job.scheduledUntil)) job.scheduledUntil = null
+    if (
+      payload.visibleFrom !== undefined &&
+      (payload.visibleFrom?.toISODate() ?? null) !== (job.visibleFrom?.toISODate() ?? null)
+    ) {
+      await ensureCanSetVisibleFrom(ctx, job)
+      job.visibleFrom = payload.visibleFrom
+    }
     if (payload.status !== undefined) job.status = payload.status
 
     await db.transaction(async (trx) => {
@@ -374,7 +387,8 @@ export default class JobsController {
 
   /** Admin only. Parts must be taken off first. */
   async destroy(ctx: HttpContext) {
-    const job = await Job.query().where('id', ctx.params.id).withCount('parts').firstOrFail()
+    const job = await findVisibleJob(ctx, ctx.params.id)
+    await job.loadCount('parts')
     ensureOpen(job)
     if (Number(job.$extras.parts_count) > 0) {
       throw new Exception(
@@ -397,7 +411,7 @@ export default class JobsController {
    * the shelf now) and only counts as used when the job is completed.
    */
   async addPart(ctx: HttpContext) {
-    const job = await Job.findOrFail(ctx.params.id)
+    const job = await findVisibleJob(ctx, ctx.params.id)
     ensureOpen(job)
     const payload = await ctx.request.validateUsing(jobPartValidator)
     const { productId, unit } = await resolveItem(payload)
@@ -482,7 +496,7 @@ export default class JobsController {
    * to the person it came from; they check it back in when it is returned.
    */
   async removePart(ctx: HttpContext) {
-    const job = await Job.findOrFail(ctx.params.id)
+    const job = await findVisibleJob(ctx, ctx.params.id)
     ensureOpen(job)
     const part = await JobPart.query()
       .where('job_id', job.id)
@@ -523,7 +537,7 @@ export default class JobsController {
    * without `complete` keeps it as a draft.
    */
   async saveSheet(ctx: HttpContext) {
-    const job = await Job.findOrFail(ctx.params.id)
+    const job = await findVisibleJob(ctx, ctx.params.id)
     ensureOpen(job)
     const payload = await ctx.request.validateUsing(jobSheetValidator)
     const answers = cleanAnswers(payload.answers)
@@ -567,8 +581,9 @@ export default class JobsController {
     return { data: present(await loadJob(job.id), true) }
   }
 
-  async signature({ params, response }: HttpContext) {
-    const job = await Job.findOrFail(params.id)
+  async signature(ctx: HttpContext) {
+    const { response } = ctx
+    const job = await findVisibleJob(ctx, ctx.params.id)
     if (!job.signaturePath) return response.notFound({ errors: [{ message: 'Not signed yet' }] })
     const { bytes, mime } = await readProductImage(job.signaturePath)
     response.header('Content-Type', mime)
@@ -585,7 +600,7 @@ export default class JobsController {
    * After this the job, its parts and its sheet are locked as a record.
    */
   async complete(ctx: HttpContext) {
-    const job = await Job.findOrFail(ctx.params.id)
+    const job = await findVisibleJob(ctx, ctx.params.id)
     ensureOpen(job)
     if (!job.sheetCompletedAt || !job.signaturePath) {
       throw new Exception('Finish and sign the service sheet before completing the job', {
@@ -654,7 +669,7 @@ export default class JobsController {
    * from, until the job is completed again.
    */
   async reopen(ctx: HttpContext) {
-    const job = await Job.findOrFail(ctx.params.id)
+    const job = await findVisibleJob(ctx, ctx.params.id)
     if (!job.isCompleted) throw new Exception('This job is not completed', { status: 422 })
     const me = ctx.auth.getUserOrFail()
     const reference = `JOB-${String(job.id).padStart(4, '0')}`

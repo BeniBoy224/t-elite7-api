@@ -176,7 +176,7 @@ export class JobUserSchema extends BaseModel {
 }
 
 export class JobSchema extends BaseModel {
-  static $columns = ['completedAt', 'completedBy', 'createdAt', 'createdBy', 'customerId', 'customerName', 'description', 'id', 'jobType', 'machineId', 'notes', 'planId', 'scheduledFor', 'scheduledUntil', 'sheetAnswers', 'sheetCompletedAt', 'signaturePath', 'signedAt', 'signedByName', 'status', 'title', 'updatedAt'] as const
+  static $columns = ['completedAt', 'completedBy', 'createdAt', 'createdBy', 'customerId', 'customerName', 'description', 'id', 'jobType', 'machineId', 'notes', 'planId', 'scheduledFor', 'scheduledUntil', 'sheetAnswers', 'sheetCompletedAt', 'signaturePath', 'signedAt', 'signedByName', 'status', 'title', 'updatedAt', 'visibleFrom'] as const
   $columns = JobSchema.$columns
   @column.dateTime()
   declare completedAt: DateTime | null
@@ -222,6 +222,8 @@ export class JobSchema extends BaseModel {
   declare title: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column.date()
+  declare visibleFrom: DateTime | null
 }
 
 export class MachineSchema extends BaseModel {

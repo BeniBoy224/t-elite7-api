@@ -25,6 +25,11 @@ const jobFields = {
     .date({ formats: ['YYYY-MM-DD'] })
     .nullable()
     .optional(),
+  /** Hidden from the people on the job until this day (empty = shows straight away). */
+  visibleFrom: vine
+    .date({ formats: ['YYYY-MM-DD'] })
+    .nullable()
+    .optional(),
   /** The people on the job (user ids). */
   userIds: vine.array(id()).maxLength(50).optional(),
 }
@@ -41,6 +46,7 @@ export const updateJobValidator = vine.create({
   notes: jobFields.notes,
   scheduledFor: jobFields.scheduledFor,
   scheduledUntil: jobFields.scheduledUntil,
+  visibleFrom: jobFields.visibleFrom,
   userIds: jobFields.userIds,
   // "completed" is only reached through POST /jobs/:id/complete.
   status: vine.enum(['open', 'in_progress'] as const).optional(),

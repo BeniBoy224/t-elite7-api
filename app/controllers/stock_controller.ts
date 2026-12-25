@@ -3,7 +3,7 @@ import Unit from '#models/unit'
 import Customer from '#models/customer'
 import Machine from '#models/machine'
 import StockMovement from '#models/stock_movement'
-import Job from '#models/job'
+import type Job from '#models/job'
 import JobPart from '#models/job_part'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
@@ -27,6 +27,7 @@ import {
 } from '#services/stock_service'
 import { audit } from '#services/audit_service'
 import { authorize } from '#services/permission_service'
+import { findVisibleJob } from '#services/job_visibility'
 
 async function validateCustomerMachine(customerId?: number | null, machineId?: number | null) {
   if (customerId) await Customer.findOrFail(customerId)
@@ -232,7 +233,7 @@ export default class StockController {
     let job: Job | null = null
     if (payload.jobId) {
       await authorize(ctx, 'jobs.edit', 'You do not have permission to add parts to jobs')
-      job = await Job.findOrFail(payload.jobId)
+      job = await findVisibleJob(ctx, payload.jobId)
       if (job.isCompleted) {
         throw new Exception('That job is completed and locked', { status: 422 })
       }
