@@ -117,7 +117,7 @@ All routes are under `/api/v1` and return JSON, except the public web pages `/pr
 | GET/POST | `customers`, GET/PUT/DELETE `customers/:id` | |
 | POST | `customers/:id/machines`, PUT/DELETE `customers/:id/machines/:machineId` | |
 | GET | `jobs/meta` | Service sheet questions and job types (both apps build the sheet from this) |
-| GET/POST | `jobs` | `?q=&status=open\|in_progress\|completed\|active&jobType=&customerId=&userId=` / `{ title, jobType: service\|fix\|new_install, customerId, machineId?, description?, scheduledFor?, userIds[] }` |
+| GET/POST | `jobs` | `?q=&status=open\|in_progress\|completed\|active&jobType=&customerId=&userId=` / `{ title, jobType: service\|fix\|new_install, customerId, machineId?, description?, scheduledFor?, visibleFrom?, userIds[] }` |
 | GET/PUT/DELETE | `jobs/:id` | Delete (jobs.delete) needs the parts removed first |
 | POST | `jobs/:id/parts` | `{ barcode \| serialNumber \| productId, quantity? }`, takes it out of stock |
 | DELETE | `jobs/:id/parts/:partId` | Puts the stock back |
@@ -134,6 +134,8 @@ All routes are under `/api/v1` and return JSON, except the public web pages `/pr
 | GET | `maintenance/upcoming?days=90` | Visits coming up, for a forecast |
 | GET | `reports/overview?from=&to=` | Everything the Reports screens show |
 | GET | `exports/stock.csv`, `exports/low-stock.csv`, `exports/movements.csv?from=&to=`, `exports/units.csv`, `exports/units/:serial/history.csv`, `exports/customers.csv`, `exports/assets.csv`, `exports/maintenance.csv`, `exports/jobs.csv?from=&to=` | |
+
+**Show a job from a date:** a job can have a `visibleFrom` day (`YYYY-MM-DD`, empty = straight away). Until then (midnight UK time) it is hidden everywhere from the people on it: job lists, the job itself, machine history, maintenance and the jobs CSV. The person who created it and anyone with full access always see it, and only they can change the date. Completed jobs are never hidden. The rule is in `app/services/job_visibility.ts`; anything new that lists or sends out jobs must use it.
 
 **Planned maintenance:** while the API is running it checks the plans 15 seconds after it starts and then every hour. For each active plan on an in-service machine, when the next visit is within the plan's lead time (default 14 days) and the plan has no open job, it makes the job (title, type, people and description from the plan, dated for the visit) and moves the plan on by its interval. Visits missed while nothing ran are skipped rather than piled up. `node ace maintenance:run` does the same check by hand.
 
