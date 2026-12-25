@@ -19,6 +19,7 @@ import {
   today,
 } from '#services/maintenance_service'
 import { audit } from '#services/audit_service'
+import { hiddenJobIds } from '#services/job_visibility'
 
 const nameOf = (user: { fullName: string | null; email: string }) =>
   user.fullName?.trim() || user.email
@@ -28,10 +29,15 @@ type Extras = {
   openJobs: Map<number, Job>
   lastDone: Map<number, Job>
   names: Map<number, string>
+  /** Jobs the signed-in user must not see yet (their "show from" date is ahead). */
+  hidden: Set<number>
 }
 
 /** Loads what the plan list shows next to each plan: machine, open job, last visit, people. */
-export async function loadPlanExtras(plans: MaintenancePlan[]): Promise<Extras> {
+export async function loadPlanExtras(
+  plans: MaintenancePlan[],
+  hiddenIds: number[]
+): Promise<Extras> {
   const planIds = plans.map((p) => p.id)
   const machineIds = [...new Set(plans.map((p) => p.machineId))]
   const userIds = [...new Set(plans.flatMap((p) => (p.defaultUserIds as number[]) ?? []))]
@@ -64,6 +70,7 @@ export async function loadPlanExtras(plans: MaintenancePlan[]): Promise<Extras> 
     openJobs,
     lastDone,
     names: new Map(users.map((u) => [u.id, nameOf(u)])),
+    hidden: new Set(hiddenIds),
   }
 }
 
@@ -106,14 +113,15 @@ export function presentPlan(plan: MaintenancePlan, x: Extras) {
     state,
     /** The date of the next visit still to do (the open job's date when there is one). */
     nextVisit: visitDate.toISODate()!,
-    openJob: open
-      ? {
-          id: open.id,
-          reference: jobReference(open.id),
-          status: open.status,
-          scheduledFor: open.scheduledFor?.toISODate() ?? null,
-        }
-      : null,
+    openJob:
+      open && !x.hidden.has(open.id)
+        ? {
+            id: open.id,
+            reference: jobReference(open.id),
+            status: open.status,
+            scheduledFor: open.scheduledFor?.toISODate() ?? null,
+          }
+        : null,
     lastCompleted: last
       ? { id: last.id, reference: jobReference(last.id), completedAt: last.completedAt }
       : null,
@@ -137,12 +145,13 @@ async function checkUsers(ids: number[] | undefined) {
 /** Validated dates as a plain day in UTC (the scheduler works in UTC days). */
 const toDay = (d: DateTime) => DateTime.fromISO(d.toISODate()!, { zone: 'utc' })
 
-async function present(plan: MaintenancePlan) {
-  return presentPlan(plan, await loadPlanExtras([plan]))
+async function present(ctx: HttpContext, plan: MaintenancePlan) {
+  return presentPlan(plan, await loadPlanExtras([plan], await hiddenJobIds(ctx)))
 }
 
 export default class MaintenanceController {
-  async index({ request }: HttpContext) {
+  async index(ctx: HttpContext) {
+    const { request } = ctx
     const {
       q,
       customerId,
@@ -165,24 +174,25 @@ export default class MaintenanceController {
       })
     }
     const plans = await query
-    const extras = await loadPlanExtras(plans)
+    const extras = await loadPlanExtras(plans, await hiddenJobIds(ctx))
     const data = plans
       .map((p) => presentPlan(p, extras))
       .sort((a, b) => (a.nextVisit < b.nextVisit ? -1 : a.nextVisit > b.nextVisit ? 1 : 0))
     return { data }
   }
 
-  async show({ params }: HttpContext) {
-    const plan = await MaintenancePlan.findOrFail(params.id)
+  async show(ctx: HttpContext) {
+    const plan = await MaintenancePlan.findOrFail(ctx.params.id)
     const jobs = await Job.query()
       .where('plan_id', plan.id)
+      .whereNotIn('id', await hiddenJobIds(ctx))
       .preload('people')
       .preload('completer')
       .orderBy('id', 'desc')
       .limit(200)
     return {
       data: {
-        ...(await present(plan)),
+        ...(await present(ctx, plan)),
         jobs: jobs.map((j) => ({
           id: j.id,
           reference: jobReference(j.id),
@@ -223,7 +233,7 @@ export default class MaintenanceController {
     await plan.refresh()
     return ctx.response.created({
       data: {
-        ...(await present(plan)),
+        ...(await present(ctx, plan)),
         createdJob: job ? { id: job.id, reference: jobReference(job.id) } : null,
       },
     })
@@ -252,7 +262,7 @@ export default class MaintenanceController {
     await plan.refresh()
     return {
       data: {
-        ...(await present(plan)),
+        ...(await present(ctx, plan)),
         createdJob: job ? { id: job.id, reference: jobReference(job.id) } : null,
       },
     }
@@ -284,7 +294,7 @@ export default class MaintenanceController {
     await plan.refresh()
     return {
       data: {
-        ...(await present(plan)),
+        ...(await present(ctx, plan)),
         createdJob: job ? { id: job.id, reference: jobReference(job.id) } : null,
       },
     }
@@ -311,14 +321,15 @@ export default class MaintenanceController {
    * The visits coming up in the next `days` days (default 90): open plan
    * jobs plus the dates each active plan will fall due, for a forecast.
    */
-  async upcoming({ request }: HttpContext) {
+  async upcoming(ctx: HttpContext) {
+    const { request } = ctx
     const { days = 90 } = await request.validateUsing(upcomingValidator, { data: request.qs() })
     const on = today()
     const until = on.plus({ days })
     const plans = await MaintenancePlan.query()
       .where('is_active', true)
       .where('next_due', '<=', until.toISODate()!)
-    const extras = await loadPlanExtras(plans)
+    const extras = await loadPlanExtras(plans, await hiddenJobIds(ctx))
     const visits: {
       planId: number
       title: string
@@ -344,8 +355,8 @@ export default class MaintenanceController {
         visits.push({
           ...base,
           date: open.scheduledFor.toISODate()!,
-          jobId: open.id,
-          jobReference: jobReference(open.id),
+          jobId: extras.hidden.has(open.id) ? null : open.id,
+          jobReference: extras.hidden.has(open.id) ? null : jobReference(open.id),
           overdue: open.scheduledFor < on,
         })
       }
