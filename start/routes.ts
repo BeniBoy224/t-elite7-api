@@ -51,6 +51,11 @@ router
   .get('/download/windows', [controllers.AppDownloads, 'windows'])
   .use(downloadThrottle)
   .as('download.windows')
+// Installed Windows apps ask this when they open and every hour, to update themselves.
+router
+  .get('/download/windows/version', [controllers.AppDownloads, 'windowsVersion'])
+  .use(ipThrottle)
+  .as('download.windows.version')
 router
   .get('/download/android', [controllers.AppDownloads, 'android'])
   .use(downloadThrottle)
@@ -89,6 +94,10 @@ router
         router
           .put('auth/password', [controllers.AccessTokens, 'changePassword'])
           .as('auth.password')
+        // Delete my own account (the phone app's Account tab; Apple requires it)
+        router
+          .post('auth/delete-account', [controllers.AccessTokens, 'deleteAccount'])
+          .as('auth.deleteAccount')
 
         // Set up this PC as a shared PC (Shared PC accounts only)
         router

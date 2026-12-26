@@ -1,12 +1,13 @@
 import User, { MOBILE_SESSION_DAYS } from '#models/user'
 import db from '@adonisjs/lucid/services/db'
-import { loginValidator, changePasswordValidator } from '#validators/user'
+import { changePasswordValidator, deleteAccountValidator, loginValidator } from '#validators/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import limiter from '@adonisjs/limiter/services/main'
 import { DateTime } from 'luxon'
 import { audit } from '#services/audit_service'
 import hash from '@adonisjs/core/services/hash'
-import { accessFor } from '#services/permission_service'
+import { allFeatures } from '#services/feature_service'
+import { accessFor, ensureSomeoneHasFullAccess } from '#services/permission_service'
 import { forgetDevices } from '#controllers/device_logins_controller'
 
 /**
@@ -36,6 +37,8 @@ export async function publicUser(user: User) {
     groups: access.groups,
     fullAccess: access.fullAccess,
     permissions: access.permissions,
+    /** Parts of the apps that are switched on or off for everyone. */
+    features: allFeatures(),
   }
 }
 
@@ -158,5 +161,53 @@ export default class AccessTokensController {
     await forgetDevices(user.id, payload.deviceId)
     await audit(ctx, 'auth.password_changed', { type: 'user', id: user.id })
     return { message: 'Password changed' }
+  }
+
+  /**
+   * Deletes the signed in user's own account, after checking their password.
+   * Their sessions, PIN, groups and remembered laptops go with it. Past work
+   * records keep the person's name, as when an administrator deletes a user.
+   * The last person with full access is refused.
+   */
+  async deleteAccount(ctx: HttpContext) {
+    const { request, response, auth } = ctx
+    const { password } = await request.validateUsing(deleteAccountValidator)
+    const user = auth.getUserOrFail()
+
+    // Wrong passwords are limited, so an unlocked phone can't be used to guess.
+    const [error, correct] = await loginLimiter()
+      .penalize(`delete_account_${user.id}`, async () => {
+        if (!(await hash.verify(user.password, password))) throw new Error('wrong password')
+        return true
+      })
+      .catch((e): [null, false] => {
+        if (e instanceof Error && e.message === 'wrong password') return [null, false]
+        throw e
+      })
+    if (error) {
+      return response.tooManyRequests({
+        errors: [
+          {
+            message: `Too many wrong passwords. Try again in ${error.response.availableIn} seconds`,
+          },
+        ],
+      })
+    }
+    if (!correct) {
+      return response.badRequest({ errors: [{ message: 'Password is incorrect' }] })
+    }
+
+    await db.transaction(async (trx) => {
+      await trx.from('users').where('id', user.id).delete()
+      await ensureSomeoneHasFullAccess(trx)
+    })
+    // Recorded without a user, because the account no longer exists.
+    await audit(
+      { auth: { user: null }, request },
+      'user.deleted_own_account',
+      { type: 'user', id: user.id },
+      { email: user.email }
+    )
+    return response.noContent()
   }
 }

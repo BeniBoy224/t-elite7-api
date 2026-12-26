@@ -44,6 +44,11 @@ export const changePasswordValidator = vine.create({
   deviceId: vine.string().maxLength(64).optional(),
 })
 
+/** Deleting your own account asks for your password again. */
+export const deleteAccountValidator = vine.create({
+  password: vine.string().maxLength(128),
+})
+
 /** A permission name such as "stock.edit" (checked against the list in the controller). */
 const permissionName = () =>
   vine

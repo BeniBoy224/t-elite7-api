@@ -12,12 +12,13 @@ import { presentPlan, loadPlanExtras } from '#controllers/maintenance_controller
 import { audit } from '#services/audit_service'
 import { distinctNames } from '#services/list_service'
 import { presentPart } from '#controllers/jobs_controller'
+import { hiddenJobIds } from '#services/job_visibility'
 
 const nameOf = (user: { fullName: string | null; email: string }) =>
   user.fullName?.trim() || user.email
 
 /** Per-machine figures for lists: job counts, last service and next planned visit. */
-async function machineStats(ids: number[]) {
+async function machineStats(ids: number[], hidden: number[]) {
   const stats = new Map<
     number,
     {
@@ -37,6 +38,7 @@ async function machineStats(ids: number[]) {
     .from('job_machines')
     .join('jobs', 'jobs.id', 'job_machines.job_id')
     .whereIn('job_machines.machine_id', ids)
+    .whereNotIn('jobs.id', hidden)
     .groupBy('job_machines.machine_id')
     .select('job_machines.machine_id')
     .count('* as jobs')
@@ -92,7 +94,8 @@ export default class AssetsController {
     return { data: await distinctNames('machines', 'manufacturer') }
   }
 
-  async index({ request }: HttpContext) {
+  async index(ctx: HttpContext) {
+    const { request } = ctx
     const {
       page = 1,
       perPage = 200,
@@ -122,7 +125,10 @@ export default class AssetsController {
       })
     }
     const result = await query.paginate(page, perPage)
-    const stats = await machineStats(result.all().map((m) => m.id))
+    const stats = await machineStats(
+      result.all().map((m) => m.id),
+      await hiddenJobIds(ctx)
+    )
     return {
       meta: result.getMeta(),
       data: result.all().map((m) => ({ ...presentMachine(m), ...stats.get(m.id) })),
@@ -134,13 +140,15 @@ export default class AssetsController {
    * used, service sheet answers), the serial-numbered items fitted to it and
    * its maintenance plans.
    */
-  async show({ params }: HttpContext) {
+  async show(ctx: HttpContext) {
+    const hidden = await hiddenJobIds(ctx)
     const machine = await Machine.query()
-      .where('id', params.id)
+      .where('id', ctx.params.id)
       .preload('customer', (c) => c.select('id', 'name', 'contact_name', 'phone', 'address'))
       .firstOrFail()
 
     const jobs = await Job.query()
+      .whereNotIn('id', hidden)
       .where((b) =>
         b
           .where('machine_id', machine.id)
@@ -158,9 +166,9 @@ export default class AssetsController {
       .orderBy('updated_at', 'desc')
 
     const plans = await MaintenancePlan.query().where('machine_id', machine.id).orderBy('next_due')
-    const extras = await loadPlanExtras(plans)
+    const extras = await loadPlanExtras(plans, hidden)
 
-    const allStats = await machineStats([machine.id])
+    const allStats = await machineStats([machine.id], hidden)
     const stats = allStats.get(machine.id)!
     // Only parts used on completed jobs count as fitted to the machine.
     const fittedParts = jobs.flatMap((job) =>

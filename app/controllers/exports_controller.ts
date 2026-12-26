@@ -11,7 +11,9 @@ import { loadPlanExtras, presentPlan } from '#controllers/maintenance_controller
 import vine from '@vinejs/vine'
 import { toCsv, sendCsv, money } from '#services/csv_service'
 import { lowStockReport } from '#services/stock_service'
+import { featureOn } from '#services/feature_service'
 import { audit } from '#services/audit_service'
+import { hiddenJobIds } from '#services/job_visibility'
 
 /** Hard cap so one export cannot exhaust the server's memory. */
 const MAX_ROWS = 100_000
@@ -187,7 +189,7 @@ export default class ExportsController {
 
   async maintenance(ctx: HttpContext) {
     const plans = await MaintenancePlan.query().orderBy('next_due').limit(MAX_ROWS)
-    const extras = await loadPlanExtras(plans)
+    const extras = await loadPlanExtras(plans, await hiddenJobIds(ctx))
     const rows = plans.map((p) => presentPlan(p, extras))
     const csv = toCsv(rows, [
       { header: 'Plan', value: (p) => p.title },
@@ -208,6 +210,7 @@ export default class ExportsController {
   async jobs(ctx: HttpContext) {
     const { from, to } = await ctx.request.validateUsing(rangeValidator, { data: ctx.request.qs() })
     const query = Job.query()
+      .whereNotIn('id', await hiddenJobIds(ctx))
       .preload('people')
       .preload('machine', (m) => m.select('id', 'name'))
       .preload('machines', (m) => m.orderBy('job_machines.position'))
@@ -231,13 +234,21 @@ export default class ExportsController {
       { header: 'Planned maintenance', value: (j) => (j.planId ? 'Yes' : 'No') },
       { header: 'From', value: (j) => j.scheduledFor?.toISODate() },
       { header: 'To', value: (j) => (j.scheduledUntil ?? j.scheduledFor)?.toISODate() },
+      { header: 'Shows from', value: (j) => j.visibleFrom?.toISODate() },
       {
         header: 'People',
         value: (j) => j.people.map((u) => u.fullName?.trim() || u.email).join('; '),
       },
       { header: 'Parts', value: (j) => Number(j.$extras.parts_count) },
       { header: 'Notes', value: (j) => j.notes },
-      { header: 'Hours on site', value: (j) => (j.sheetAnswers ?? {}).hours_on_site },
+      ...(featureOn('serviceSheet')
+        ? [
+            {
+              header: 'Hours on site',
+              value: (j: Job) => (j.sheetAnswers ?? {}).hours_on_site,
+            },
+          ]
+        : []),
       { header: 'Created', value: (j) => j.createdAt },
       { header: 'Completed', value: (j) => j.completedAt },
     ])

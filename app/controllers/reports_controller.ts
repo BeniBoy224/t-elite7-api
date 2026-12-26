@@ -7,6 +7,7 @@ import MaintenancePlan from '#models/maintenance_plan'
 import { reportRangeValidator } from '#validators/asset'
 import { loadPlanExtras, presentPlan } from '#controllers/maintenance_controller'
 import { today } from '#services/maintenance_service'
+import { hiddenJobIds } from '#services/job_visibility'
 
 const nameOf = (user: { full_name: string | null; email: string }) =>
   user.full_name?.trim() || user.email
@@ -23,7 +24,8 @@ export default class ReportsController {
    * parts used between `from` and `to` (both days included). Live figures
    * (open jobs, stock, plans) are as of now.
    */
-  async overview({ request }: HttpContext) {
+  async overview(ctx: HttpContext) {
+    const { request } = ctx
     const input = await request.validateUsing(reportRangeValidator, { data: request.qs() })
     const now = today()
     const to = input.to ? DateTime.fromISO(input.to.toISODate()!, { zone: 'utc' }) : now
@@ -296,7 +298,7 @@ export default class ReportsController {
 
     // ---------- Planned maintenance ----------
     const plans = await MaintenancePlan.query().where('is_active', true)
-    const extras = await loadPlanExtras(plans)
+    const extras = await loadPlanExtras(plans, await hiddenJobIds(ctx))
     const presented = plans.map((p) => presentPlan(p, extras))
     const in30 = now.plus({ days: 30 }).toISODate()!
     const ppmDone = completedJobs.filter((j) => j.planId)

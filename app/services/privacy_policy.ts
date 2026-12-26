@@ -6,7 +6,7 @@ import { EMAIL_LINK, OPERATOR, publicPage } from '#services/public_page'
  * something new, or a new company handles the data, update it here and change
  * LAST_UPDATED.
  */
-const LAST_UPDATED = '21 December 2026'
+const LAST_UPDATED = '26 December 2026'
 
 export const PRIVACY_PAGE = publicPage(
   'T-Elite7 privacy policy',
@@ -68,7 +68,7 @@ export const PRIVACY_PAGE = publicPage(
 
 <h2>How long we keep it</h2>
 <ul>
-<li><strong>Accounts:</strong> until the person no longer needs access and an administrator deletes the account.</li>
+<li><strong>Accounts:</strong> until you delete your account in the phone app (Account, then Delete my account), or an administrator deletes it.</li>
 <li><strong>Stock, job, customer and service records, including signatures:</strong> for as long as we need them to support the equipment, deal with warranties or disputes, and meet legal duties. A person's name can stay on past work records after their account is deleted, so the history remains accurate.</li>
 <li><strong>Security records:</strong> for as long as we need them to investigate problems and protect the system.</li>
 <li><strong>Sign-ins:</strong> the phone app signs you out after 3 weeks without use. A Windows laptop set to keep you signed in does so after 90 days without use.</li>

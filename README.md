@@ -43,7 +43,18 @@ Anyone with the link can download the apps, so they can be put on a new PC or ph
 - Windows: `https://t-elite7-api.bltlabs.co.uk/download/windows` (`downloads/T-Elite7.exe`)
 - Android: `https://t-elite7-api.bltlabs.co.uk/download/android` (`downloads/T-Elite7.apk`)
 
-To publish a new version, replace the file in `downloads/` and merge to `main`. Keep the file names. Limited to 30 downloads per 10 minutes per IP.
+To publish a new version, replace the file in `downloads/` and merge to `main`. Keep the file names.
+
+The Windows app updates itself: it asks `GET /download/windows/version` (version, size and SHA-256 of `downloads/T-Elite7.exe`, read from the file) and installs the download if the version is higher than its own. So **every new `.exe` needs a higher version** (`src-tauri/tauri.conf.json` in the desktop app repo), or PCs will not pick it up.
+
+Downloads are limited to 30 downloads per 10 minutes per IP.
+
+## Switching features on and off
+
+`config/features.ts` has the switches. `serviceSheet` is off: both apps hide the
+service sheet and jobs complete without one. The code, database columns and any
+saved sheets stay. To bring it back, set it to `true` and deploy the API. Demo
+mode has its own copy in the phone app's `src/demo/server.ts`.
 
 ## Running tests
 
@@ -84,6 +95,7 @@ All routes are under `/api/v1` and return JSON, except the public web pages `/pr
 | GET | `auth/me` | Signed-in user |
 | POST | `auth/logout` | Revokes the token |
 | PUT | `auth/password` | `{ currentPassword, newPassword, newPasswordConfirmation }` |
+| POST | `auth/delete-account` | `{ password }`. Deletes your own account; the last person with full access is refused (409) |
 | GET/POST | `users`, PUT/DELETE `users/:id` | users.view / create / edit / delete |
 | PUT | `users/:id/permissions` | Set a user's groups and individual settings `{ groupIds, overrides: { "stock.delete": true, "stock.prices": false } }` (users.permissions) |
 | GET/POST | `groups`, PUT/DELETE `groups/:id` | Permission groups `{ name, description, allAccess, permissions: [...], userIds? }` |
@@ -113,13 +125,13 @@ All routes are under `/api/v1` and return JSON, except the public web pages `/pr
 | GET/POST | `customers`, GET/PUT/DELETE `customers/:id` | |
 | POST | `customers/:id/machines`, PUT/DELETE `customers/:id/machines/:machineId` | |
 | GET | `jobs/meta` | Service sheet questions and job types (both apps build the sheet from this) |
-| GET/POST | `jobs` | `?q=&status=open\|in_progress\|completed\|active&jobType=&customerId=&userId=` / `{ title, jobType: service\|fix\|new_install, customerId, machineId?, description?, scheduledFor?, userIds[] }` |
+| GET/POST | `jobs` | `?q=&status=open\|in_progress\|completed\|active&jobType=&customerId=&userId=` / `{ title, jobType: service\|fix\|new_install, customerId, machineId?, description?, scheduledFor?, visibleFrom?, userIds[] }` |
 | GET/PUT/DELETE | `jobs/:id` | Delete (jobs.delete) needs the parts removed first |
 | POST | `jobs/:id/parts` | `{ barcode \| serialNumber \| productId, quantity? }`, takes it out of stock |
 | DELETE | `jobs/:id/parts/:partId` | Puts the stock back |
 | PUT | `jobs/:id/sheet` | `{ answers, signature? (PNG data URL), signedByName?, complete? }` |
 | GET | `jobs/:id/signature` | The signature PNG |
-| POST | `jobs/:id/complete` | Needs a finished, signed sheet. Locks the job |
+| POST | `jobs/:id/complete` | Locks the job. Needs a finished, signed sheet when the service sheet is switched on |
 | POST | `jobs/:id/reopen` | Admin only |
 | GET/POST | `assets` | Asset register (all customer machines) `?q=&customerId=&status=active\|out_of_service\|retired` / `{ customerId, name, manufacturer?, model?, serialNumber?, assetTag?, location?, installDate?, warrantyExpires?, status?, notes? }` |
 | GET/PUT/DELETE | `assets/:id` | GET has the full service history (jobs, people, parts, signed sheets), fitted items and plans. Delete needs assets.delete |
@@ -130,6 +142,8 @@ All routes are under `/api/v1` and return JSON, except the public web pages `/pr
 | GET | `maintenance/upcoming?days=90` | Visits coming up, for a forecast |
 | GET | `reports/overview?from=&to=` | Everything the Reports screens show |
 | GET | `exports/stock.csv`, `exports/low-stock.csv`, `exports/movements.csv?from=&to=`, `exports/units.csv`, `exports/units/:serial/history.csv`, `exports/customers.csv`, `exports/assets.csv`, `exports/maintenance.csv`, `exports/jobs.csv?from=&to=` | |
+
+**Show a job from a date:** a job can have a `visibleFrom` day (`YYYY-MM-DD`, empty = straight away). Until then (midnight UK time) it is hidden everywhere from the people on it: job lists, the job itself, machine history, maintenance and the jobs CSV. The person who created it and anyone with full access always see it, and only they can change the date. Completed jobs are never hidden. The rule is in `app/services/job_visibility.ts`; anything new that lists or sends out jobs must use it.
 
 **Planned maintenance:** while the API is running it checks the plans 15 seconds after it starts and then every hour. For each active plan on an in-service machine, when the next visit is within the plan's lead time (default 14 days) and the plan has no open job, it makes the job (title, type, people and description from the plan, dated for the visit) and moves the plan on by its interval. Visits missed while nothing ran are skipped rather than piled up. `node ace maintenance:run` does the same check by hand.
 
