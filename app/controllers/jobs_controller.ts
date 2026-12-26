@@ -24,6 +24,7 @@ import {
   allocatedFor,
 } from '#services/stock_service'
 import { today } from '#services/maintenance_service'
+import { featureOn } from '#services/feature_service'
 import { storeSignature, readProductImage, deleteProductImage } from '#services/image_service'
 import { audit } from '#services/audit_service'
 import { ensureCanSetVisibleFrom, findVisibleJob, hiddenJobIds } from '#services/job_visibility'
@@ -593,7 +594,8 @@ export default class JobsController {
   }
 
   /**
-   * Marks the job completed. The service sheet must be finished and signed.
+   * Marks the job completed. The service sheet must be finished and signed
+   * first, unless that feature is switched off (config/features.ts).
    * This is when the parts on the job count as used: they come off the
    * person's checked-out stock (or the shelf, if they no longer have them),
    * serial units are fitted to the machine, and each part's warranty starts.
@@ -602,7 +604,7 @@ export default class JobsController {
   async complete(ctx: HttpContext) {
     const job = await findVisibleJob(ctx, ctx.params.id)
     ensureOpen(job)
-    if (!job.sheetCompletedAt || !job.signaturePath) {
+    if (featureOn('serviceSheet') && (!job.sheetCompletedAt || !job.signaturePath)) {
       throw new Exception('Finish and sign the service sheet before completing the job', {
         status: 422,
         code: 'E_SHEET_INCOMPLETE',

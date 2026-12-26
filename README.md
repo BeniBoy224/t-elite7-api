@@ -49,6 +49,13 @@ The Windows app updates itself: it asks `GET /download/windows/version` (version
 
 Downloads are limited to 30 downloads per 10 minutes per IP.
 
+## Switching features on and off
+
+`config/features.ts` has the switches. `serviceSheet` is off: both apps hide the
+service sheet and jobs complete without one. The code, database columns and any
+saved sheets stay. To bring it back, set it to `true` and deploy the API. Demo
+mode has its own copy in the phone app's `src/demo/server.ts`.
+
 ## Running tests
 
 ```powershell
@@ -124,7 +131,7 @@ All routes are under `/api/v1` and return JSON, except the public web pages `/pr
 | DELETE | `jobs/:id/parts/:partId` | Puts the stock back |
 | PUT | `jobs/:id/sheet` | `{ answers, signature? (PNG data URL), signedByName?, complete? }` |
 | GET | `jobs/:id/signature` | The signature PNG |
-| POST | `jobs/:id/complete` | Needs a finished, signed sheet. Locks the job |
+| POST | `jobs/:id/complete` | Locks the job. Needs a finished, signed sheet when the service sheet is switched on |
 | POST | `jobs/:id/reopen` | Admin only |
 | GET/POST | `assets` | Asset register (all customer machines) `?q=&customerId=&status=active\|out_of_service\|retired` / `{ customerId, name, manufacturer?, model?, serialNumber?, assetTag?, location?, installDate?, warrantyExpires?, status?, notes? }` |
 | GET/PUT/DELETE | `assets/:id` | GET has the full service history (jobs, people, parts, signed sheets), fitted items and plans. Delete needs assets.delete |

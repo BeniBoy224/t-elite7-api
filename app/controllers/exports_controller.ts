@@ -11,6 +11,7 @@ import { loadPlanExtras, presentPlan } from '#controllers/maintenance_controller
 import vine from '@vinejs/vine'
 import { toCsv, sendCsv, money } from '#services/csv_service'
 import { lowStockReport } from '#services/stock_service'
+import { featureOn } from '#services/feature_service'
 import { audit } from '#services/audit_service'
 import { hiddenJobIds } from '#services/job_visibility'
 
@@ -240,7 +241,14 @@ export default class ExportsController {
       },
       { header: 'Parts', value: (j) => Number(j.$extras.parts_count) },
       { header: 'Notes', value: (j) => j.notes },
-      { header: 'Hours on site', value: (j) => (j.sheetAnswers ?? {}).hours_on_site },
+      ...(featureOn('serviceSheet')
+        ? [
+            {
+              header: 'Hours on site',
+              value: (j: Job) => (j.sheetAnswers ?? {}).hours_on_site,
+            },
+          ]
+        : []),
       { header: 'Created', value: (j) => j.createdAt },
       { header: 'Completed', value: (j) => j.completedAt },
     ])

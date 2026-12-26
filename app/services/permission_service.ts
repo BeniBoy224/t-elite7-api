@@ -69,7 +69,7 @@ export const PERMISSION_SECTIONS = [
     actions: [
       { key: 'view', label: 'View' },
       { key: 'create', label: 'Create' },
-      { key: 'edit', label: 'Edit, parts, sheet, complete' },
+      { key: 'edit', label: 'Edit, parts, complete' },
       { key: 'reopen', label: 'Reopen completed jobs' },
       { key: 'delete', label: 'Delete' },
     ],

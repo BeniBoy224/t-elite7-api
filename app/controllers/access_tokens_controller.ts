@@ -6,6 +6,7 @@ import limiter from '@adonisjs/limiter/services/main'
 import { DateTime } from 'luxon'
 import { audit } from '#services/audit_service'
 import hash from '@adonisjs/core/services/hash'
+import { allFeatures } from '#services/feature_service'
 import { accessFor, ensureSomeoneHasFullAccess } from '#services/permission_service'
 import { forgetDevices } from '#controllers/device_logins_controller'
 
@@ -36,6 +37,8 @@ export async function publicUser(user: User) {
     groups: access.groups,
     fullAccess: access.fullAccess,
     permissions: access.permissions,
+    /** Parts of the apps that are switched on or off for everyone. */
+    features: allFeatures(),
   }
 }
 

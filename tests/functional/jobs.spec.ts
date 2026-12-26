@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import config from '@adonisjs/core/services/config'
 import { createUser, tokenFor } from '../helpers.js'
 import Customer from '#models/customer'
 
@@ -13,6 +14,12 @@ async function login(client: any, email: string, password: string) {
 
 test.group('Jobs', (group) => {
   group.each.setup(() => testUtils.db().truncate())
+  // These run with the service sheet on; the last one switches it off.
+  group.each.setup(() => {
+    const before = config.get('features.serviceSheet')
+    config.set('features.serviceSheet', true)
+    return () => config.set('features.serviceSheet', before)
+  })
 
   test('a job uses parts from stock, needs a signed sheet and then locks', async ({
     client,
@@ -366,5 +373,55 @@ test.group('Jobs', (group) => {
       .bearerToken(token)
       .json({ machineId: press2 })
     assert.deepEqual((single.body() as any).data.machines, [{ id: press2, name: 'Press 2' }])
+  })
+
+  test('with the service sheet switched off, jobs complete without one', async ({
+    client,
+    assert,
+  }) => {
+    config.set('features.serviceSheet', false)
+    const token = await tokenFor(
+      await createUser({ email: 'a@example.com', password: 'CorrectHorse123', role: 'admin' })
+    )
+    const customer = await Customer.create({ name: 'Acme Boards' })
+    const me = await client.get('/api/v1/auth/me').bearerToken(token)
+    assert.isFalse((me.body() as any).data.features.serviceSheet)
+
+    const newJob = async () => {
+      const created = await client
+        .post('/api/v1/jobs')
+        .bearerToken(token)
+        .json({ title: 'Repair', jobType: 'fix', customerId: customer.id })
+      return (created.body() as any).data.id as number
+    }
+    const done = await client.post(`/api/v1/jobs/${await newJob()}/complete`).bearerToken(token)
+    done.assertStatus(200)
+    assert.equal((done.body() as any).data.status, 'completed')
+
+    // App versions from before the switch still save a sheet first.
+    const old = await newJob()
+    const sheet = await client
+      .put(`/api/v1/jobs/${old}/sheet`)
+      .bearerToken(token)
+      .json({
+        answers: {
+          work_carried_out: 'Fixed',
+          machine_condition: 'Good',
+          hours_on_site: '1',
+          tested_working: 'Yes',
+        },
+        signature: PNG,
+        signedByName: 'Carl Customer',
+        complete: true,
+      })
+    sheet.assertStatus(200)
+    const oldDone = await client.post(`/api/v1/jobs/${old}/complete`).bearerToken(token)
+    oldDone.assertStatus(200)
+
+    const off = await client.get('/api/v1/exports/jobs.csv').bearerToken(token)
+    assert.notInclude(off.text(), 'Hours on site')
+    config.set('features.serviceSheet', true)
+    const on = await client.get('/api/v1/exports/jobs.csv').bearerToken(token)
+    assert.include(on.text(), 'Hours on site')
   })
 })
