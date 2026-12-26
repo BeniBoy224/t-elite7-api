@@ -94,6 +94,10 @@ router
         router
           .put('auth/password', [controllers.AccessTokens, 'changePassword'])
           .as('auth.password')
+        // Delete my own account (the phone app's Account tab; Apple requires it)
+        router
+          .post('auth/delete-account', [controllers.AccessTokens, 'deleteAccount'])
+          .as('auth.deleteAccount')
 
         // Set up this PC as a shared PC (Shared PC accounts only)
         router

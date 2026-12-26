@@ -88,6 +88,7 @@ All routes are under `/api/v1` and return JSON, except the public web pages `/pr
 | GET | `auth/me` | Signed-in user |
 | POST | `auth/logout` | Revokes the token |
 | PUT | `auth/password` | `{ currentPassword, newPassword, newPasswordConfirmation }` |
+| POST | `auth/delete-account` | `{ password }`. Deletes your own account; the last person with full access is refused (409) |
 | GET/POST | `users`, PUT/DELETE `users/:id` | users.view / create / edit / delete |
 | PUT | `users/:id/permissions` | Set a user's groups and individual settings `{ groupIds, overrides: { "stock.delete": true, "stock.prices": false } }` (users.permissions) |
 | GET/POST | `groups`, PUT/DELETE `groups/:id` | Permission groups `{ name, description, allAccess, permissions: [...], userIds? }` |
